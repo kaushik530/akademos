@@ -1,5 +1,31 @@
 # Akademos
 
+Akademos is a DSA concept-gap diagnosis prototype for computer science students. For current scope, architecture decisions, and active milestone requirements, see [OVERVIEW.md](OVERVIEW.md), [docs/project/FROZEN_SCOPE.md](docs/project/FROZEN_SCOPE.md), and [docs/architecture/adr/ADR-0001-stack.md](docs/architecture/adr/ADR-0001-stack.md).
+
+## Current MVP Stack
+
+- **Frontend:** React + TypeScript + Vite (`frontend/`)
+- **Backend:** FastAPI + Pydantic + SQLAlchemy + **SQLite** (current MVP database; `postgresql+psycopg` / Neo4j / Docker Compose from earlier drafts are not required for the MVP)
+- **Testing:** `pytest` + Uvicorn
+
+## Quick Start (Backend Day 1 Foundation)
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+`DATABASE_URL` defaults to `sqlite:///./akademos.db` via `backend/app/database.py` and can be overridden in the environment.
+
+---
+
+## Earlier Setup Notes (Pre-MVP Draft)
+
+> Note: The sections below reflect an earlier multi-subject PostgreSQL/Neo4j setup retained for reference; current MVP decisions live in `docs/architecture/adr/`.
+
 Akademos is an adaptive learning platform. A learner supplies a subject, goal, target proficiency, time constraints, and optional learning material. The backend persists that learner state, extracts concepts from uploaded material, builds prerequisite relationships, creates a diagnostic assessment, updates mastery with BKT-style updates, and recalculates the roadmap after assessment.
 
 ## Stack

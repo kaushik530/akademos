@@ -1,0 +1,139 @@
+[
+  {
+    "id": "MEMO-DIAG-01",
+    "kc": "MEMO",
+    "also": ["REC"],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Consider memoized fib(n, memo): if n <= 1 return n; if n in memo return memo[n]; memo[n] = fib(n - 1, memo) + fib(n - 2, memo); return memo[n]. Starting with an empty memo, how many distinct keys are stored in memo after fib(4, memo) finishes?",
+    "options": null,
+    "answer": {
+      "expected": "3",
+      "accepted_variants": ["3"]
+    },
+    "explanation": "The base cases n=0 and n=1 return directly without writing to memo. Keys written to memo are n=2, n=3, and n=4, so memo contains 3 distinct keys.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "MEMO-DIAG-02",
+    "kc": "MEMO",
+    "also": ["REC"],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A student writes top-down ways(i, rem) using a 1D cache memo[i] instead of memo[(i, rem)]. Why can this produce wrong answers?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Different remaining amounts rem at the same index i collide on the same cache entry",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "Memoization only works with iterative loops, not recursive functions",
+        "misconception": "confuses_memoization_with_bottom_up_tabulation"
+      },
+      {
+        "id": "c",
+        "text": "Tuples cannot be cached in a dictionary or map",
+        "misconception": "misunderstands_composite_state_keys"
+      },
+      {
+        "id": "d",
+        "text": "Caching by index i alone uses more memory than caching (i, rem)",
+        "misconception": "confuses_cache_key_correctness_with_space_complexity"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "A memoization cache key must include every changing parameter that determines the subproblem result. Dropping rem causes calls with different remaining targets at index i to reuse stale values.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "MEMO-GUID-01",
+    "kc": "MEMO",
+    "also": ["REC", "BIGO"],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Consider grid_paths(r, c, memo) on a 3x3 grid (rows 0..2, cols 0..2) where r=0 or c=0 returns 1 without caching, and otherwise checks/stores memo[(r, c)] = grid_paths(r - 1, c, memo) + grid_paths(r, c - 1, memo). With an empty memo initially, how many times is the recursive body executed past the base cases and cache-hit check for grid_paths(2, 2, memo)?",
+    "options": null,
+    "answer": {
+      "expected": "4",
+      "accepted_variants": ["4"]
+    },
+    "explanation": "Worked trace: Each non-base state (r, c) with r in {1, 2} and c in {1, 2} computes its sum at most once and caches it in memo. There are 2 * 2 = 4 such states: (1,1), (2,1), (1,2), and (2,2). Re-visiting (1,1) from (1,2) hits the cache immediately, so the body executes 4 times.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "MEMO-REAS-01",
+    "kc": "MEMO",
+    "also": ["ARR"],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "In a top-down knapsack helper solve(idx, cap, memo), 0 <= idx < 5 and 0 <= cap <= 10. If you store memo in a 2D array indexed as memo[idx][cap], what is the minimum number of cells needed in memo?",
+    "options": null,
+    "answer": {
+      "expected": "55",
+      "accepted_variants": ["55"]
+    },
+    "explanation": "idx takes 5 valid values (0..4) and cap takes 11 valid values (0..10 inclusive). The 2D table requires 5 * 11 = 55 cells.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "MEMO-REAS-02",
+    "kc": "MEMO",
+    "also": ["REC"],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "When implementing top-down memoization with an array cache initialized to -1 (where valid subproblem answers can be 0), why should you check if memo[s] != -1 before recursing?",
+    "options": [
+      {
+        "id": "a",
+        "text": "So cached subproblems whose answer is 0 are still treated as already computed",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "Because 0 is never a valid sentinel in Python or C++",
+        "misconception": "confuses_sentinel_collision_with_language_restriction"
+      },
+      {
+        "id": "c",
+        "text": "To ensure the cache is only checked after all recursive calls return",
+        "misconception": "places_cache_lookup_after_recursive_expansion"
+      },
+      {
+        "id": "d",
+        "text": "Because negative numbers always skip base-case checks",
+        "misconception": "misunderstands_base_case_vs_cache_lookup_order"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Using a sentinel outside the range of valid subproblem outputs (such as -1 when answers are >= 0) distinguishes an uncomputed state from a valid cached answer of 0.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]
