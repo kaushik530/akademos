@@ -1,12 +1,27 @@
-import React, { useState } from "react";
-import { ArrowRight, Eye, EyeOff, Check } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowRight, Eye, EyeOff, Check, Loader2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { errorMessage } from "../services/api";
 import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { login, signup, status } = useAuth();
 
   const [isSignup, setIsSignup] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const successTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (successTimer.current !== null) {
+        window.clearTimeout(successTimer.current);
+      }
+    },
+    []
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -20,6 +35,14 @@ export default function Login() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // Already-authenticated visitors go straight to their workspace. Disabled
+  // once this page submits, so a signup can still land on onboarding.
+  useEffect(() => {
+    if (status === "authenticated" && !hasSubmitted) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [status, hasSubmitted, navigate]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
@@ -32,6 +55,8 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
 
     setError("");
     setSuccess("");
@@ -78,96 +103,41 @@ export default function Login() {
       }
     }
 
+    setHasSubmitted(true);
+    setIsSubmitting(true);
+
     try {
       // --------------------------------
-      // API ENDPOINT
-      // --------------------------------
-
-      const endpoint = isSignup
-        ? "http://127.0.0.1:8000/api/auth/signup"
-        : "http://127.0.0.1:8000/api/auth/login";
-
-      // --------------------------------
-      // REQUEST BODY
-      // --------------------------------
-
-      const requestBody = isSignup
-        ? {
-            name: formData.name.trim(),
-            email: formData.email.trim(),
-            password: formData.password,
-          }
-        : {
-            email: formData.email.trim(),
-            password: formData.password,
-          };
-
-      // --------------------------------
-      // SEND REQUEST TO FASTAPI
-      // --------------------------------
-
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(requestBody),
-      });
-
-      const data = await response.json();
-
-      // --------------------------------
-      // HANDLE BACKEND ERROR
-      // --------------------------------
-
-      if (!response.ok) {
-        throw new Error(
-          data.detail || "Something went wrong. Please try again."
-        );
-      }
-
-      // --------------------------------
-      // SAVE JWT + USER
-      // --------------------------------
-
-      localStorage.setItem(
-        "akademosToken",
-        data.access_token
-      );
-
-      localStorage.setItem(
-        "akademosUser",
-        JSON.stringify(data.user)
-      );
-
-      localStorage.setItem(
-        "akademosAuthenticated",
-        "true"
-      );
-
-      // --------------------------------
-      // SUCCESS + REDIRECT
+      // REAL AUTHENTICATION API
       // --------------------------------
 
       if (isSignup) {
+        await signup(
+          formData.name.trim(),
+          formData.email.trim(),
+          formData.password
+        );
+
         setSuccess("Account created successfully.");
-
-        setTimeout(() => {
-          navigate("/onboarding");
-        }, 700);
+        successTimer.current = window.setTimeout(
+          () => navigate("/onboarding", { replace: true }),
+          600
+        );
       } else {
-        setSuccess("Welcome back.");
+        await login(formData.email.trim(), formData.password);
 
-        setTimeout(() => {
-          navigate("/dashboard");
-        }, 700);
+        setSuccess("Welcome back.");
+        successTimer.current = window.setTimeout(
+          () => navigate("/dashboard", { replace: true }),
+          600
+        );
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to connect to the server."
-      );
+      // Network failures, wrong credentials and duplicate emails stay on this
+      // page. Only an expired token on a protected request redirects globally.
+      setError(errorMessage(err));
+      setHasSubmitted(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -471,15 +441,25 @@ export default function Login() {
             <button
               type="submit"
               className="auth-submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
             >
 
               <span>
-                {isSignup
-                  ? "Create my account"
-                  : "Log in"}
+                {isSubmitting
+                  ? isSignup
+                    ? "Creating account…"
+                    : "Logging in…"
+                  : isSignup
+                    ? "Create my account"
+                    : "Log in"}
               </span>
 
-              <ArrowRight size={16} />
+              {isSubmitting ? (
+                <Loader2 size={16} className="status-spinner" />
+              ) : (
+                <ArrowRight size={16} />
+              )}
 
             </button>
 

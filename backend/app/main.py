@@ -8,8 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.assessments import router as assessments_router
 from app.api.auth import router as auth_router
-from app.api.routes import router
 from app.database import init_db
+
+# Security (Day 3 follow-up): the pre-existing legacy router
+# (``app.api.routes``) is intentionally NOT mounted. It authenticated requests
+# only with a client-supplied ``X-Student-ID`` header and exposed unauthenticated
+# reads/writes of learner records. Its source, models, services and tables are
+# preserved for a future authenticated migration, but no route from it is served.
 
 
 @asynccontextmanager
@@ -24,7 +29,9 @@ app = FastAPI(title="Akademos API", version="1.0.0", lifespan=lifespan)
 
 origins = [
     value.strip()
-    for value in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+    for value in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
     if value.strip()
 ]
 app.add_middleware(
@@ -35,7 +42,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(assessments_router, prefix="/api")
 

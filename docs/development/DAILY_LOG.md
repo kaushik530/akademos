@@ -60,3 +60,79 @@ Append one dated entry per work session. Record only verified facts.
   - No inspector/debug view exists for raw BKT probabilities; ordinary learner responses expose labels only.
   - Question review remains `author_checked_pending_peer_review`; no independent peer reviewer was invented.
 - **Next session:** Day 3 when specified (frontend integration/diagnosis work remains out of Day 2 scope).
+
+### 2026-12-14 — Day 3
+- **Completed:**
+  - Verified the Day 2 checkpoint `c58183a` ("Complete Day 2: PostgreSQL auth and assessment APIs") and confirmed `feat/day03-frontend-integration` is based on it. No duplicate Day 2 commit was needed and no `.env` or `frontend/node_modules` content was staged.
+  - Added `frontend/src/services/session.ts` (single `akademosToken`/`akademosUser` store, legacy `akademosAuthenticated` retired) and rewrote `frontend/src/services/api.ts` as the only HTTP client: one `VITE_API_URL` base, automatic bearer token, typed `ApiError` with FastAPI `detail` extraction, network-failure messaging, and a one-shot 401 handler.
+  - Added `frontend/src/context/AuthContext.tsx` (token verified with `GET /api/auth/me`), `frontend/src/components/auth/ProtectedRoute.tsx`, `frontend/src/components/ui/MasteryLabel.tsx` and `frontend/src/components/ui/StatusPanel.tsx`; wired the provider inside the router in `main.tsx` and guarded authenticated routes in `App.tsx`.
+  - Connected `pages/Login.tsx` to the real signup/login endpoints through the shared client, with in-flight button state, readable 401/409/network errors, removal of the hardcoded `127.0.0.1:8000` URLs, and removal of the fake authenticated flag.
+  - Rebuilt `pages/Assessment.tsx` against `GET /api/assessments` and `POST /api/assessments/submit`: MCQ option IDs and typed answers, kind/primary-KC display, UUID `request_id` per attempt reused on retry (new UUID only for a new attempt/question), single-flight submit guard, server-graded verdict/explanation/mastery label, resync on 409, explicit completion state, and visible loading/error states.
+  - Replaced the mocked onboarding flow with an honest placeholder (no saved-data claim) and removed all mock learner data: deleted `frontend/src/lib/data.ts`, the inline `data ?? {...}` fallbacks and fabricated percentages/counts in Dashboard, Roadmap, Progress, Resources, KnowledgeGraph and Learn; those pages now show a "not connected yet" panel inside the existing shell. Sidebar now shows the authenticated learner and offers logout. The landing-page preview is relabelled "ILLUSTRATIVE PREVIEW / Sample data" instead of claiming a live learner model.
+  - Added `frontend/.env.example` with `VITE_API_URL=http://127.0.0.1:8000`; backend CORS now explicitly allows `http://localhost:5173` and `http://127.0.0.1:5173` (default in `app/main.py`, plus `.env.example` and the local `.env`); no wildcard was introduced.
+  - Added `docs/requirements/day-03/`, `docs/testing/day-03-frontend.md`, and updated the architecture overview and frontend README.
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -q backend/tests` -> **51 passed, 1 warning** (unchanged from Day 2).
+  - `cd frontend && npm run build` -> `tsc -b` + `vite build` succeeded (JS 327.07 kB, CSS 40.47 kB; the previous 865 kB bundle shrank because unused mock-graph/chart code is no longer imported).
+  - `git diff --check` -> no whitespace errors.
+  - Live Uvicorn flow on `127.0.0.1:8000` with a temporary learner: signup 200, duplicate 409, wrong password 401, `/api/auth/me` 200, unauthenticated `GET /api/assessments` 401, question without answer-key fields, correct submit, identical request-ID retry returning the stored result, same request ID with a different answer 409, and 20/20 questions to `{"done": true, "question": null}`. Persisted rows for that learner: responses=20, bkt_state=4, bkt_trace=20; the temporary learner was then deleted (cascade cleaned children). A pre-existing development account was left untouched.
+  - CORS preflight from `Origin: http://127.0.0.1:5173` returned the matching `access-control-allow-origin`.
+  - Headless Chromium session (temporary profile, no repository files, no new dependencies): 37/37 checks passed — signup, onboarding placeholder, typed question, double-click submit producing exactly one POST, server feedback and mastery label, next MCQ question, logout, wrong-password error without redirect, invalid-token 401 redirect without loop, offline error state with no mock question, and recovery via retry.
+- **Results:** All Day 3 acceptance criteria in `docs/requirements/day-03/acceptance-criteria.md` passed.
+- **Blocked / not done:** None for Day 3.
+- **Known issues left open:**
+  - `frontend/node_modules/` and `frontend/dist/` still contain files that were committed long before Day 3; they remain tracked, are not part of this change, and are regenerated build artifacts. Removing them from Git is a separate cleanup.
+  - No frontend unit-test framework exists; Day 3 relies on the TypeScript build, the live API walk, and the browser session.
+  - Dashboard, roadmap, knowledge graph, progress, resources and lessons remain intentionally unconnected until their APIs are built.
+  - Onboarding is a placeholder; goal/schedule persistence is Day 4 work.
+- **Next session:** Day 4 when specified.
+
+### 2026-12-14 — Day 3 security follow-up (legacy router)
+- **Completed:**
+  - Reviewed the pre-existing legacy router (`backend/app/api/routes.py`) and
+    confirmed it authenticated only with a client-supplied `X-Student-ID` header:
+    every route was registered with no security requirement, exposing learner
+    reads (`/api/student`, `/api/dashboard`, `/api/roadmap`, `/api/progress`,
+    `/api/resources`, `/api/learning/{concept_key}`, `/api/knowledge-graph`,
+    `/api/assessment`) and writes (`POST /api/onboarding`,
+    `POST /api/resources/upload`,
+    `POST /api/assessment/{assessment_id}/submit`), plus a state-creating `GET`
+    on `/api/learning/{concept_key}`.
+  - Removed only the legacy router registration (and its import) from
+    `backend/app/main.py`. The legacy router source, models, services, schemas and
+    all ten legacy database tables were preserved; no files or rows were deleted.
+    `init_db()` still registers every model through `import app.models`, so
+    schema creation behaviour is unchanged.
+  - The JWT auth and assessment routers, BKT code, database schemas, frontend and
+    Day 3 scope were not modified.
+  - Recorded the decision and the Day 4 constraint (onboarding must use the
+    authenticated `users` system; do not re-enable the legacy endpoint) in
+    `docs/requirements/day-03/requirements.md`,
+    `docs/requirements/day-03/acceptance-criteria.md` and
+    `docs/architecture/OVERVIEW.md`.
+- **Tests/commands run:**
+  - `GET /openapi.json` now lists only `/api/auth/*`, `/api/assessments*` and
+    `/health`; the legacy paths are absent.
+  - All eleven legacy routes return **404** with a fabricated `X-Student-ID`
+    (`/api/student`, `/api/dashboard`, `/api/roadmap`, `/api/progress`,
+    `/api/resources`, `POST /api/resources/upload`,
+    `/api/learning/{concept_key}`, `/api/knowledge-graph`, `/api/assessment`,
+    `POST /api/assessment/{id}/submit`, `POST /api/onboarding`).
+  - Live Uvicorn re-check: `/health` 200, legacy `/api/dashboard` 404, signup 200,
+    login 200, `/api/auth/me` 200, `GET /api/assessments` 200 with a real
+    question, `POST /api/assessments/submit` 200 with server grading. The
+    temporary learner was deleted afterwards.
+  - `backend/.venv/bin/pytest -q backend/tests` -> **51 passed, 1 warning**.
+  - `cd frontend && npm run build` -> succeeded (JS 327.07 kB, CSS 40.47 kB).
+- **Results:** Legacy unauthenticated surface removed; JWT flow unaffected.
+- **Unexpected route dependencies:**
+  - `GET /api/health` came from the legacy router, so it is now 404; the root
+    `GET /health` remains 200 and no frontend or test code used `/api/health`.
+  - Importing `app.api.routes` previously created `backend/uploads/` at import
+    time. That side effect is gone; the directory and any existing files were
+    left in place.
+- **Known issues left open:**
+  - The legacy tables have no `user_id` ownership column, so an authenticated
+    migration is still required before those features return.
+  - `frontend/node_modules/` and `frontend/dist/` remain tracked build artifacts
+    from before Day 3 (separate cleanup).

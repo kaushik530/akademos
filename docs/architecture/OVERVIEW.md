@@ -1,7 +1,10 @@
 # Akademos — Architecture Overview (Current MVP)
 
 ## Logical components
-- **Frontend:** existing React + TypeScript + Vite application (`frontend/`, untouched on Day 1 and Day 2).
+- **Frontend:** React + TypeScript + Vite application (`frontend/`). Day 3 wires
+  it to the Day 2 auth and assessment APIs through a single `fetch` client; pages
+  whose APIs belong to later milestones show an explicit "not connected yet"
+  state instead of mock data.
 - **API/backend:** Python + FastAPI (`backend/app/main.py`).
 - **Persistence:** SQLAlchemy + **PostgreSQL 16** via Psycopg 3 (`backend/app/database.py`, configured by `DATABASE_URL`). Day 2 supersedes the Day 1 SQLite default; SQLite is rejected at configuration time.
 - **Content:** version-controlled JSON under `backend/content/` (`graph.json`, `questions/{recursion,memoization,arrays,stack_queue}.json`), loaded and validated by `backend/app/content/` (`graph.py`, `questions.py`).
@@ -9,7 +12,7 @@
 - **Learner model:** pure BKT functions (`backend/app/algorithms/bkt.py`) and explicit plain-language labels (`backend/app/algorithms/labels.py`). Persisted evidence lives in `bkt_state` and `bkt_trace`.
 - **Authentication:** Argon2 password hashing via `pwdlib[argon2]` and signed HS256 JWT access tokens via PyJWT (`backend/app/services/auth_service.py`, `backend/app/api/auth.py`).
 - **Assessment APIs:** authenticated next-question retrieval and server-side answer submission (`backend/app/api/assessments.py`, `backend/app/services/assessment_service.py`).
-- **Pre-existing modules preserved from `title`:** the legacy learner/roadmap/resource models, routers, services, schemas, and repeated `alembic/` directory remain in the repository. Day 2 does not build on their diagnosis/recommendation behavior.
+- **Pre-existing modules preserved from `title`:** the legacy learner/roadmap/resource models, routers, services, schemas, and repeated `alembic/` directory remain in the repository, but the legacy router is **no longer mounted** (see the Day 3 security follow-up below). Day 2 does not build on their diagnosis/recommendation behavior.
 - **LLM:** optional content drafting only; it must never determine correctness, BKT, diagnosis, or recommendation ranking.
 
 ## Actual Repository Path Mapping
@@ -32,6 +35,12 @@
 | Graph loader & DFS cycle validator | `backend/app/content/graph.py` |
 | Question JSON bank (20 items: `REC`, `MEMO`, `ARR`, `STKQ`) | `backend/content/questions/` |
 | Question loader & validator | `backend/app/content/questions.py` |
+| Shared frontend HTTP client | `frontend/src/services/api.ts` |
+| Frontend session storage | `frontend/src/services/session.ts` |
+| Auth provider / token verification | `frontend/src/context/AuthContext.tsx` |
+| Route guard | `frontend/src/components/auth/ProtectedRoute.tsx` |
+| Mastery label display | `frontend/src/components/ui/MasteryLabel.tsx` |
+| Connected assessment UI | `frontend/src/pages/Assessment.tsx` |
 | PostgreSQL integration tests | `backend/tests/` and `backend/tests/conftest.py` |
 
 ## Persistence model (Day 2)
@@ -77,6 +86,31 @@ server-side grading, BKT evidence persistence, idempotency, and 10 additional
 Arrays/Stack-and-Queue questions. It deliberately does **not** implement backward
 diagnosis, root-gap probing, recommendation ranking, roadmap generation, lessons,
 LLM grading, resource events, or frontend rewiring.
+
+## Day 3 frontend integration boundary
+Day 3 connects the existing React application to the Day 2 contracts:
+
+1. `frontend/src/services/api.ts` is the only HTTP client. It reads
+   `VITE_API_URL`, attaches `Authorization: Bearer <token>` to protected
+   requests, and throws a typed `ApiError` carrying the HTTP status and FastAPI
+   `detail`. It never returns fallback data.
+2. `frontend/src/context/AuthContext.tsx` derives authentication from the stored
+   token plus `GET /api/auth/me`. A 401 on a protected request clears the token
+   and redirects to `/login` once; network and 5xx failures keep the token and
+   display an error; failed login credentials stay on the login page.
+3. `frontend/src/pages/Assessment.tsx` fetches the next unseen question, submits
+   one answer with a UUID `request_id` (reused on retry, regenerated per new
+   question), and renders server-graded feedback, the mastery label and the next
+   step. Completion is an explicit state.
+4. Pages whose APIs belong to later milestones (onboarding, dashboard, roadmap,
+   knowledge graph, progress, resources, lessons) keep their shell and show a
+   "not connected yet" state. All mock learner data and silent fallbacks were
+   removed.
+
+Day 3 deliberately does **not** implement onboarding persistence, diagnosis,
+recommendations, roadmap generation, lessons, LLM features, resource tracking,
+progress analytics, or a knowledge-graph API. The only backend change is the
+explicit development CORS allow-list (`localhost` and `127.0.0.1` on port 5173).
 
 ## Schema creation and migrations
 For this MVP, FastAPI's startup lifespan calls `app.database.init_db()`, which uses

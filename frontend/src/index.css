@@ -1830,3 +1830,247 @@ a {
     font-size: 30px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Day 3 — shared async states, auth guards, assessment feedback       */
+/* ------------------------------------------------------------------ */
+.status-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 16px 18px;
+  margin: 18px 0;
+  text-align: left;
+}
+.status-icon {
+  color: var(--coffee);
+  display: grid;
+  place-items: center;
+  padding-top: 1px;
+}
+.status-copy strong {
+  display: block;
+  font-size: 12px;
+}
+.status-copy p {
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin-top: 4px;
+  max-width: 70ch;
+}
+.status-action {
+  margin-left: auto;
+}
+.status-panel.error {
+  border-color: #d6b8ad;
+  background: #fbf1ec;
+}
+.status-panel.error .status-icon {
+  color: var(--bad);
+}
+.status-panel.loading .status-icon {
+  color: var(--taupe);
+}
+.status-spinner {
+  animation: status-spin 1s linear infinite;
+}
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.app-state {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 30px;
+}
+.app-state .status-panel {
+  max-width: 540px;
+}
+.mastery-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge.good {
+  border-color: #b6c4b3;
+  color: var(--good);
+  background: #eef3ec;
+}
+.badge.dark {
+  background: var(--coffee);
+  border-color: var(--coffee);
+  color: var(--cream);
+}
+.panel-copy {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 6px 0 16px;
+  max-width: 680px;
+}
+.sidebar-logout {
+  width: 100%;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.preview-note {
+  font: 9px "DM Mono";
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  padding: 8px 14px 0;
+}
+.onboard-placeholder strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.onboard-placeholder ul {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.onboard-placeholder ul:last-child {
+  margin-bottom: 0;
+}
+
+/* dark assessment surfaces */
+.assessment .primary-btn {
+  background: var(--cream);
+  color: var(--black);
+}
+.assessment .secondary-btn {
+  border-color: #514940;
+  color: var(--cream);
+}
+.question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 28px 0 14px;
+}
+.question-tag {
+  font: 9px "DM Mono";
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9d9289;
+  border: 1px solid #302a25;
+  padding: 5px 7px;
+}
+.typed-answer {
+  margin-top: 30px;
+}
+.typed-answer label {
+  display: block;
+  font: 9px "DM Mono";
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9d9289;
+  margin-bottom: 8px;
+}
+.typed-answer input {
+  width: 100%;
+  background: #0b100b;
+  border: 1px solid #302a25;
+  color: var(--cream);
+  padding: 16px;
+  font-size: 13px;
+}
+.typed-answer input:focus {
+  outline: none;
+  border-color: var(--cream);
+}
+.typed-answer input:disabled {
+  opacity: 0.5;
+}
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.answer-actions .primary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.assessment-error {
+  margin-top: 20px;
+  border: 1px solid #6b342d;
+  background: #1a0f0d;
+  color: #f0c9c2;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+.assessment-note {
+  margin-top: 18px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #c9b9aa;
+}
+.feedback-card {
+  margin-top: 30px;
+  border: 1px solid #302a25;
+  background: #0b100b;
+  padding: 24px;
+}
+.feedback-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #201c18;
+}
+.feedback-verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.feedback-verdict.correct {
+  color: #b9cdb4;
+}
+.feedback-verdict.incorrect {
+  color: #d8a79f;
+}
+.feedback-block {
+  margin-top: 18px;
+}
+.feedback-block p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #e2d6ca;
+}
+.assessment .status-panel {
+  background: #0b100b;
+  border-color: #302a25;
+}
+.assessment .status-copy strong {
+  color: var(--cream);
+}
+.assessment .status-copy p {
+  color: #9d9289;
+}
+.assessment .status-panel.error {
+  background: #1a0f0d;
+  border-color: #6b342d;
+}
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 22px;
+}

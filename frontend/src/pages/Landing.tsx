@@ -227,13 +227,17 @@ export default function Landing() {
               <div className="graph-preview">
 
                 <div className="preview-head">
-                  <span>LIVE LEARNER MODEL</span>
+                  <span>ILLUSTRATIVE PREVIEW</span>
 
                   <span className="live">
                     <i />
-                    Updating
+                    Sample data
                   </span>
                 </div>
+
+                <p className="preview-note">
+                  Illustrative layout only — these are not your mastery values.
+                </p>
 
 
                 <div className="preview-grid">
