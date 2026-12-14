@@ -15,16 +15,22 @@ from app.main import app  # noqa: E402
 
 
 def test_fastapi_app_imports_and_health_responds():
-    client = TestClient(app)
-    response = client.get("/health")
+    with TestClient(app) as client:
+        response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "service": "akademos-api"}
 
 
-def test_sqlite_engine_uses_isolated_temp_database(tmp_path: Path):
-    db_file = tmp_path / "isolated_day1.db"
-    test_engine = create_db_engine(f"sqlite:///{db_file}")
-    with test_engine.connect() as conn:
-        value = conn.execute(text("SELECT 1")).scalar_one()
-    assert value == 1
-    assert db_file.exists()
+def test_application_database_is_postgresql(engine):
+    assert engine.dialect.name == "postgresql"
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT 1")).scalar_one() == 1
+
+
+def test_engine_factory_refuses_sqlite():
+    try:
+        create_db_engine("sqlite:///./should-not-be-used.db")
+    except ValueError as exc:
+        assert "PostgreSQL" in str(exc)
+    else:  # pragma: no cover - defensive
+        raise AssertionError("create_db_engine must reject SQLite")

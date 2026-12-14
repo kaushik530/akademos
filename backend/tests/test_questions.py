@@ -27,23 +27,27 @@ def _raw_canonical_questions() -> list[dict]:
     return items
 
 
-def test_canonical_questions_load_and_meet_day1_allocation():
+def test_canonical_questions_load_and_meet_day2_allocation():
     graph = load_graph()
     questions = load_questions(graph=graph)
-    assert len(questions) == 10
+    assert len(questions) == 20
 
-    rec_qs = [q for q in questions if q.kc == "REC"]
-    memo_qs = [q for q in questions if q.kc == "MEMO"]
-    assert len(rec_qs) == 5
-    assert len(memo_qs) == 5
-
-    for group in (rec_qs, memo_qs):
-        assert sum(1 for q in group if q.kind == "diagnostic") == 2
-        assert sum(1 for q in group if q.kind == "guided") == 1
-        assert sum(1 for q in group if q.kind == "reassess") == 2
+    groups = {
+        kc: [q for q in questions if q.kc == kc]
+        for kc in ("REC", "MEMO", "ARR", "STKQ")
+    }
+    for kc, group in groups.items():
+        assert len(group) == 5, kc
+        assert sum(1 for q in group if q.kind == "diagnostic") == 2, kc
+        assert sum(1 for q in group if q.kind == "guided") == 1, kc
+        assert sum(1 for q in group if q.kind == "reassess") == 2, kc
 
     typed_count = sum(1 for q in questions if q.format == "typed")
-    assert typed_count >= 5
+    assert typed_count >= 10
+
+    new_questions = [q for q in questions if q.kc in {"ARR", "STKQ"}]
+    assert len(new_questions) == 10
+    assert sum(1 for q in new_questions if q.format == "typed") >= 5
 
     # Reassessment stems must be distinct from diagnostic/guided stems
     non_reassess_stems = {q.stem.strip().lower() for q in questions if q.kind != "reassess"}

@@ -9,7 +9,7 @@ python-multipart
 pypdf
 python-docx
 python-dotenv
-bcrypt==5.0.0
+pwdlib[argon2]
 PyJWT==2.15.1
 pytest
 httpx

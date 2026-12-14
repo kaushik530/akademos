@@ -1,76 +1,63 @@
-import os
+from __future__ import annotations
+
 from datetime import datetime, timedelta, timezone
 
-import bcrypt
 import jwt
+from pwdlib import PasswordHash
+
+from app.config import JWT_ALGORITHM, settings
 
 
-JWT_SECRET_KEY = os.getenv(
-    "JWT_SECRET_KEY",
-    "development-secret-change-me"
-)
+class InvalidTokenError(ValueError):
+    """Raised when an access token is malformed, expired, or has an invalid subject."""
 
-JWT_ALGORITHM = os.getenv(
-    "JWT_ALGORITHM",
-    "HS256"
-)
 
-JWT_EXPIRE_MINUTES = int(
-    os.getenv("JWT_EXPIRE_MINUTES", "60")
-)
+_password_hash = PasswordHash.recommended()
 
 
 def hash_password(password: str) -> str:
-    password_bytes = password.encode("utf-8")
-
-    hashed = bcrypt.hashpw(
-        password_bytes,
-        bcrypt.gensalt()
-    )
-
-    return hashed.decode("utf-8")
+    """Hash a plaintext password with the recommended Argon2 configuration."""
+    return _password_hash.hash(password)
 
 
-def verify_password(
-    plain_password: str,
-    hashed_password: str
-) -> bool:
-
-    return bcrypt.checkpw(
-        plain_password.encode("utf-8"),
-        hashed_password.encode("utf-8")
-    )
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password without raising on malformed or legacy hashes."""
+    try:
+        return _password_hash.verify(plain_password, hashed_password)
+    except Exception:
+        return False
 
 
-def create_access_token(user_id: int) -> str:
-
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=JWT_EXPIRE_MINUTES
-    )
-
+def create_access_token(user_id: int, expires_minutes: int | None = None) -> str:
+    """Create a signed HS256 access token with a subject and expiration."""
+    minutes = settings.access_token_expire_minutes if expires_minutes is None else expires_minutes
+    issued_at = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
-        "exp": expire
+        "iat": issued_at,
+        "exp": issued_at + timedelta(minutes=minutes),
     }
-
-    return jwt.encode(
-        payload,
-        JWT_SECRET_KEY,
-        algorithm=JWT_ALGORITHM
-    )
+    return jwt.encode(payload, settings.jwt_secret_key, algorithm=JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> int:
+    """Validate signature/expiration and return the integer subject (user id)."""
+    try:
+        payload = jwt.decode(
+            token,
+            settings.jwt_secret_key,
+            algorithms=[JWT_ALGORITHM],
+            options={"require": ["exp", "sub"]},
+        )
+    except jwt.PyJWTError as exc:
+        raise InvalidTokenError("Invalid or expired access token.") from exc
 
-    payload = jwt.decode(
-        token,
-        JWT_SECRET_KEY,
-        algorithms=[JWT_ALGORITHM]
-    )
+    subject = payload.get("sub")
+    try:
+        user_id = int(subject)
+    except (TypeError, ValueError) as exc:
+        raise InvalidTokenError("Access token subject is invalid.") from exc
 
-    user_id = payload.get("sub")
-
-    if user_id is None:
-        raise ValueError("Invalid token")
-
-    return int(user_id)
+    if user_id <= 0:
+        raise InvalidTokenError("Access token subject is invalid.")
+    return user_id

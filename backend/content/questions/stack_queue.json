@@ -1,0 +1,139 @@
+[
+  {
+    "id": "STKQ-DIAG-01",
+    "kc": "STKQ",
+    "also": [],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "A stack starts empty. Push 1, then 2, then 3. Pop twice. What value is now on top of the stack?",
+    "options": null,
+    "answer": {
+      "expected": "1",
+      "accepted_variants": ["1"]
+    },
+    "explanation": "A stack is LIFO. After pushing 1, 2, 3 the top is 3. The first pop removes 3, the second pop removes 2, leaving 1 on top.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "STKQ-DIAG-02",
+    "kc": "STKQ",
+    "also": [],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "Which structure removes elements in first-in, first-out (FIFO) order?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Queue",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "Stack",
+        "misconception": "confuses_fifo_with_lifo"
+      },
+      {
+        "id": "c",
+        "text": "Hash table",
+        "misconception": "confuses_key_lookup_with_ordering"
+      },
+      {
+        "id": "d",
+        "text": "Binary heap",
+        "misconception": "confuses_priority_order_with_insertion_order"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "A queue inserts at the rear and removes from the front, so the earliest inserted item is removed first (FIFO). A stack is LIFO, a hash table is unordered by key, and a heap removes by priority.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "STKQ-GUID-01",
+    "kc": "STKQ",
+    "also": [],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Evaluate the postfix expression `3 4 + 2 *` using a single stack. What is the final integer result?",
+    "options": null,
+    "answer": {
+      "expected": "14",
+      "accepted_variants": ["14"]
+    },
+    "explanation": "Worked trace: push 3, then push 4. The '+' pops 4 and 3, pushes 7. Push 2. The '*' pops 2 and 7, pushes 14. The final stack contains 14.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "STKQ-REAS-01",
+    "kc": "STKQ",
+    "also": [],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "A queue starts empty. Enqueue A, then B, then C. Dequeue once. Then enqueue D. Which element is at the front of the queue now?",
+    "options": null,
+    "answer": {
+      "expected": "B",
+      "accepted_variants": ["B"]
+    },
+    "explanation": "Enqueueing A, B, C gives front-to-rear order A, B, C. Dequeuing removes A, leaving B, C. Enqueueing D appends it at the rear, so the order is B, C, D and the front is B. Typed grading is case-insensitive, so 'b' is also accepted.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "STKQ-REAS-02",
+    "kc": "STKQ",
+    "also": ["ARR"],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A circular queue uses an array of capacity 5 with 0-based indices. It currently has front = 3, rear = 4, and count = 2. After one enqueue without resizing, what is the new rear index?",
+    "options": [
+      {
+        "id": "a",
+        "text": "0",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "5",
+        "misconception": "forgets_modulo_wraparound_at_the_array_end"
+      },
+      {
+        "id": "c",
+        "text": "4",
+        "misconception": "does_not_advance_the_rear_index"
+      },
+      {
+        "id": "d",
+        "text": "1",
+        "misconception": "adds_two_instead_of_one_before_wrapping"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Enqueueing advances the rear with (rear + 1) % capacity. With rear = 4 and capacity = 5, the new rear is (4 + 1) % 5 = 0, wrapping to the start of the array.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]

@@ -5,20 +5,53 @@ Akademos is a DSA concept-gap diagnosis prototype for computer science students.
 ## Current MVP Stack
 
 - **Frontend:** React + TypeScript + Vite (`frontend/`)
-- **Backend:** FastAPI + Pydantic + SQLAlchemy + **SQLite** (current MVP database; `postgresql+psycopg` / Neo4j / Docker Compose from earlier drafts are not required for the MVP)
-- **Testing:** `pytest` + Uvicorn
+- **Backend:** FastAPI + Pydantic + SQLAlchemy + **PostgreSQL 16** via **Psycopg 3** (Day 2 supersedes the Day 1 SQLite default)
+- **Authentication:** Argon2 password hashing + signed HS256 JWT access tokens
+- **Testing:** `pytest` against a separate PostgreSQL test database, plus Uvicorn smoke tests
 
-## Quick Start (Backend Day 1 Foundation)
+## Quick Start (Backend Day 2)
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+cp .env.example .env   # fill in real local values; never commit .env
 ```
 
-`DATABASE_URL` defaults to `sqlite:///./akademos.db` via `backend/app/database.py` and can be overridden in the environment.
+Configure PostgreSQL 16 at `127.0.0.1:5433` with a non-superuser application role
+(`akademos_app`) and two databases: `akademos` (development) and `akademos_test`
+(tests). The application refuses to start if `DATABASE_URL` is missing or is not a
+`postgresql+psycopg://` URL; there is no SQLite fallback.
+
+```bash
+# From the repository root
+backend/.venv/bin/pytest -q backend/tests
+
+# Start the API
+cd backend
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+The FastAPI startup lifespan creates the registered tables through SQLAlchemy
+metadata for this MVP. The pre-existing Alembic directory is retained but Day 2
+does not add a new revision; see `docs/architecture/adr/ADR-0003-postgres-auth-assessment.md`.
+
+### Day 2 API endpoints
+
+- `POST /api/auth/signup`
+- `POST /api/auth/login`
+- `GET  /api/auth/me`
+- `GET  /api/assessments`
+- `POST /api/assessments/submit`
+
+All assessment endpoints require `Authorization: Bearer <token>`. Answer keys,
+raw BKT probabilities, and internal grading fields are never returned to learners.
+See `docs/testing/day-02-postman.md` for an end-to-end request walkthrough.
+
+> **Historical note:** the Day 1 milestone used SQLite and did not include
+> authentication or assessment persistence. Those decisions were superseded by
+> Day 2 requirements; the earlier setup notes below are retained for reference.
 
 ---
 
@@ -57,13 +90,15 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-The default database configuration matches the included PostgreSQL container:
+The earlier draft database configuration matched the included PostgreSQL container.
+Use placeholders only in examples; real values belong in the ignored local `.env`:
 
 ```text
-postgresql+psycopg://postgres:postgres@localhost:5432/akademos
+postgresql+psycopg://akademos_app:CHANGE_ME@127.0.0.1:5433/akademos
 ```
 
-Run migrations:
+Historical migration command from the earlier draft (Day 2 uses the startup
+`create_all` mechanism instead; see ADR-0003):
 
 ```bash
 alembic upgrade head

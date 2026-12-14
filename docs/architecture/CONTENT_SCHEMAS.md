@@ -40,3 +40,18 @@ Required fields:
 - `review_status`: explicit status such as `draft` or `author_checked_pending_peer_review`.
 
 For MCQs, each distractor should have a `misconception` tag describing the misconception it represents. Use `null`/`none` only for the correct answer if the schema requires the field on every option.
+
+## Day 2 public serialization and grading notes
+
+- The canonical JSON remains backend-only content. Learner-facing assessment
+  responses use a separate public schema containing only `id`, `primary_kc`,
+  `tagged_kcs`, `kind`, `format`, `stem`, and (for MCQs) option `id`/`text`.
+- Never serialize `answer`, `accepted_variants`, `explanation`, `author`,
+  `review_status`, `reviewed_by`, or distractor `misconception` fields before
+  submission.
+- MCQ grading compares the submitted option ID with `answer.expected`.
+- Typed grading collapses whitespace and applies case-folding, then compares
+  against `answer.expected` plus every explicit `accepted_variants` entry. There
+  is no fuzzy, substring, numerical, or LLM grading.
+- The bank now contains 20 items across `REC`, `MEMO`, `ARR`, and `STKQ`; each KC
+  has 2 diagnostic, 1 guided, and 2 reassessment items.

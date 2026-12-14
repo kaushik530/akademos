@@ -34,6 +34,10 @@ class BKTParameters:
 
 ASSUMED_BKT_PARAMS = BKTParameters()
 
+# Version identifier stored alongside persisted BKT state/traces. It changes only
+# when the assumed parameter set or update definition is intentionally revised.
+BKT_PARAMETER_VERSION = "day1-assumed-v1"
+
 
 def guess_for_format(
     question_format: str,
