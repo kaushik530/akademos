@@ -37,17 +37,23 @@ The FastAPI startup lifespan creates the registered tables through SQLAlchemy
 metadata for this MVP. The pre-existing Alembic directory is retained but Day 2
 does not add a new revision; see `docs/architecture/adr/ADR-0003-postgres-auth-assessment.md`.
 
-### Day 2 API endpoints
+### Authenticated API endpoints
 
 - `POST /api/auth/signup`
 - `POST /api/auth/login`
 - `GET  /api/auth/me`
+- `GET  /api/onboarding`
+- `PUT  /api/onboarding`
 - `GET  /api/assessments`
 - `POST /api/assessments/submit`
 
-All assessment endpoints require `Authorization: Bearer <token>`. Answer keys,
-raw BKT probabilities, and internal grading fields are never returned to learners.
-See `docs/testing/day-02-postman.md` for an end-to-end request walkthrough.
+All endpoints except signup/login require `Authorization: Bearer <token>`.
+Onboarding returns `{"completed": false, "preferences": null}` until a learner
+saves preferences (Learning Track / Curriculum Scope, daily minutes, available
+days, optional target date); see `docs/testing/day-04-onboarding.md`. Answer
+keys, raw BKT probabilities, and internal grading fields are never returned to
+learners.
+See `docs/testing/day-02-postman.md` for an assessment request walkthrough.
 
 > **Historical note:** the Day 1 milestone used SQLite and did not include
 > authentication or assessment persistence. Those decisions were superseded by

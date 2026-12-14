@@ -61,5 +61,9 @@ def init_db() -> None:
     left untouched; see the Day 2 ADR for the rationale and limitations.
     """
     import app.models  # noqa: F401  (registers every model on Base.metadata)
+    from app.migrations import apply_startup_migrations
 
     Base.metadata.create_all(bind=engine)
+    # Additive, idempotent schema updates for tables that already exist
+    # (e.g. the Day 4 redesign). create_all alone never alters a table.
+    apply_startup_migrations(engine)

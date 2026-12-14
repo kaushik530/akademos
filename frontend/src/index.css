@@ -1535,6 +1535,195 @@ a {
   padding-top: 18px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.onboard-section {
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+.onboard-section:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.section-head p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+  text-align: right;
+}
+.onboard-card .micro {
+  display: block;
+}
+.fixed-subject {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--coffee);
+  background: #f0e3d5;
+  padding: 14px;
+}
+.subject-icon {
+  width: 34px;
+  height: 34px;
+  background: var(--cream);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.fixed-subject strong {
+  display: block;
+  font-size: 12px;
+}
+.fixed-subject small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.fixed-subject .badge {
+  margin-left: auto;
+}
+.choice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.choice-copy small {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.goal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.goal-chip {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 9px 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.goal-chip.on {
+  background: var(--coffee);
+  border-color: var(--coffee);
+  color: var(--cream);
+}
+.goal-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.field-hint {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.field-error {
+  font-size: 11px;
+  color: var(--bad);
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.onboard-error {
+  margin-top: 18px;
+  border: 1px solid #d6b8ad;
+  background: #fbf1ec;
+  color: var(--bad);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+.onboard-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.onboard-actions .primary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.save-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 46ch;
+}
+.level {
+  cursor: pointer;
+}
+.level svg {
+  color: var(--coffee);
+  flex: none;
+}
+.days {
+  flex-wrap: wrap;
+}
+.saved-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #b6c4b3;
+  background: #eef3ec;
+  color: var(--good);
+  padding: 12px 14px;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.summary-row {
+  background: var(--white);
+  padding: 14px;
+}
+.summary-row span {
+  display: block;
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.summary-row strong {
+  display: block;
+  font-size: 13px;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.summary-row-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 700px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .section-head p {
+    text-align: left;
+  }
 }
 /* assessment */
 .assessment {
@@ -2073,4 +2262,36 @@ a {
   gap: 10px;
   justify-content: center;
   margin-top: 22px;
+}
+/* Day 4 redesign: learning track + target date */
+.domain-soon {
+  margin-top: 8px;
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--muted);
+}
+.level-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.level-soon {
+  display: inline-block;
+  margin-left: 8px;
+  font: 9px "DM Mono";
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.date-field input {
+  font-size: 16px;
+}
+.summary-note {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
 }

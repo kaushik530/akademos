@@ -50,14 +50,19 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.content.questions import load_questions  # noqa: E402
 from app.database import Base, SessionLocal, create_db_engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.migrations import apply_startup_migrations  # noqa: E402
 
-_DAY2_TABLES = "bkt_trace, bkt_state, responses, users"
+_APPLICATION_TABLES = (
+    "bkt_trace, bkt_state, responses, learner_preferences, users"
+)
 
 
 @pytest.fixture(scope="session")
 def engine():
     test_engine = create_db_engine(TEST_DATABASE_URL)
     Base.metadata.create_all(bind=test_engine)
+    # Repairs an older test schema the same way production startup does.
+    apply_startup_migrations(test_engine)
     try:
         yield test_engine
     finally:
@@ -69,7 +74,7 @@ def engine():
 def clean_database(engine):
     with engine.begin() as connection:
         connection.execute(
-            text(f"TRUNCATE TABLE {_DAY2_TABLES} RESTART IDENTITY CASCADE")
+            text(f"TRUNCATE TABLE {_APPLICATION_TABLES} RESTART IDENTITY CASCADE")
         )
     yield
 

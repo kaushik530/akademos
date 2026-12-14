@@ -8,6 +8,7 @@ from app.models.learning import LearningSession
 from app.models.user import User
 from app.models.response import Response
 from app.models.bkt import BKTState, BKTTrace
+from app.models.learner_preferences import LearnerPreferences
 
 __all__ = [
     "Student",
@@ -24,4 +25,5 @@ __all__ = [
     "Response",
     "BKTState",
     "BKTTrace",
+    "LearnerPreferences",
 ]

@@ -30,7 +30,7 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
 }
 
 export type RequestOptions = {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT";
   body?: unknown;
   /** Attach the stored bearer token (default true). */
   auth?: boolean;
@@ -158,5 +158,8 @@ export const api = {
   },
   post<T>(path: string, body: unknown, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<T> {
     return request<T>(path, { ...options, method: "POST", body });
+  },
+  put<T>(path: string, body: unknown, options: Omit<RequestOptions, "method" | "body"> = {}): Promise<T> {
+    return request<T>(path, { ...options, method: "PUT", body });
   },
 };

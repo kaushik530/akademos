@@ -50,3 +50,41 @@ export type SubmitAssessmentResponse = {
   label: string;
   next: 'question' | 'done';
 };
+
+/* ------------------------------ */
+/* Onboarding API contracts       */
+/* ------------------------------ */
+
+export type Subject = 'dsa';
+export type DesiredDepth = 'fundamentals' | 'interview_ready' | 'advanced';
+export type Weekday =
+  | 'monday'
+  | 'tuesday'
+  | 'wednesday'
+  | 'thursday'
+  | 'friday'
+  | 'saturday'
+  | 'sunday';
+
+export type OnboardingPreferences = {
+  id: number;
+  subject: Subject;
+  desired_depth: DesiredDepth;
+  daily_study_minutes: number;
+  available_days: Weekday[];
+  target_date: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OnboardingPayload = {
+  desired_depth: 'fundamentals' | 'interview_ready';
+  daily_study_minutes: number;
+  available_days: Weekday[];
+  target_date: string | null;
+};
+
+export type OnboardingState = {
+  completed: boolean;
+  preferences: OnboardingPreferences | null;
+};

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Landing from "./pages/Landing";
 import Onboarding from "./pages/Onboarding";
+import OnboardingComplete from "./pages/OnboardingComplete";
 import Dashboard from "./pages/Dashboard";
 import Roadmap from "./pages/Roadmap";
 import KnowledgeGraphPage from "./pages/KnowledgeGraphPage";
@@ -22,6 +23,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <Onboarding />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/onboarding/complete"
+        element={
+          <ProtectedRoute>
+            <OnboardingComplete />
           </ProtectedRoute>
         }
       />

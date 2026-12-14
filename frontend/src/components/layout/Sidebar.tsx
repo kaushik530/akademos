@@ -51,9 +51,9 @@ export default function Sidebar() {
             <span>{user?.email ?? "Signed in"}</span>
           </div>
         </div>
-        <NavLink to="/settings" className="side-link">
+        <NavLink to="/onboarding" className="side-link">
           <Settings size={17} />
-          <span>Settings</span>
+          <span>Preferences</span>
         </NavLink>
         <button type="button" className="side-link sidebar-logout" onClick={logout}>
           <LogOut size={17} />

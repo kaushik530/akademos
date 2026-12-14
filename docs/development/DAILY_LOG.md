@@ -136,3 +136,110 @@ Append one dated entry per work session. Record only verified facts.
     migration is still required before those features return.
   - `frontend/node_modules/` and `frontend/dist/` remain tracked build artifacts
     from before Day 3 (separate cleanup).
+
+### 2026-12-14 — Day 4
+- **Completed:**
+  - Verified `feat/day04-onboarding` is based on the Day 3 checkpoint `eb8693f`
+    and that only tracked `frontend/node_modules/**` build artifacts were dirty
+    before work began.
+  - Added `learner_preferences` (`backend/app/models/learner_preferences.py`):
+    one row per user via `UNIQUE(user_id)`, `ON DELETE CASCADE` FK to `users`,
+    JSONB `additional_goals`/`available_days`, and PostgreSQL checks for subject,
+    goals, proficiency, depth, 10–480 minutes and array shape. Registered the
+    model; no existing table was altered or dropped.
+  - Added onboarding schemas (`app/schemas/onboarding.py`) with strict validation,
+    `extra="forbid"`, duplicate-day rejection, Monday-first canonical day order,
+    primary/additional goal non-duplication, and independent proficiency/depth.
+  - Added `app/services/onboarding_service.py` (get/upsert by authenticated user,
+    unique constraint as race authority) and `app/api/onboarding.py`
+    (`GET`/`PUT /api/onboarding`, both JWT-protected). Mounted the router in
+    `app/main.py`; the legacy router remains unmounted.
+  - Added `backend/tests/test_onboarding.py` (38 tests) and included
+    `learner_preferences` in the test truncate list.
+  - Replaced the onboarding placeholder with the real form
+    (`frontend/src/pages/Onboarding.tsx`), added `/onboarding/complete`
+    (`OnboardingComplete.tsx`), both behind `ProtectedRoute`; added `api.put`,
+    onboarding types and option metadata, and replaced the dead sidebar
+    `/settings` link with **Preferences** → `/onboarding`.
+  - Added Day 4 requirement, acceptance, testing and ADR-0004 documentation.
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -q backend/tests/test_onboarding.py` -> **38 passed**.
+  - `backend/.venv/bin/pytest -q backend/tests` -> **89 passed, 1 warning**.
+  - `cd frontend && npm run build` -> `tsc -b` + `vite build` succeeded
+    (JS 342.09 kB, CSS 43.06 kB).
+  - `git diff --check` -> no whitespace errors.
+  - Live API walkthrough against Uvicorn on `127.0.0.1:8000` and PostgreSQL
+    `akademos`: 401 unauthenticated; create/retrieve/update; two-user isolation;
+    logout/login retrieval; 422 for `user_id`, invalid/duplicate/missing values;
+    OpenAPI exposes JWT-protected GET/PUT.
+  - PostgreSQL inspection confirmed the PK, FK cascade, unique `user_id` and all
+    check constraints. Temporary live learners had `learner_preferences=4`,
+    `bkt_state=0`, `bkt_trace=0`, `responses=0`; users were deleted with zero
+    orphaned preference rows.
+  - Headless Chromium (temporary profile and accounts, no repository files):
+    **73/73 checks passed** — render, validation, duplicate-goal prevention,
+    loading/single-PUT, completion re-fetch, reload, prefill, offline save error
+    and recovery, sidebar Preferences link, logout/login persistence, protected
+    routes, second-learner isolation, no runtime exceptions.
+- **Results:** All Day 4 acceptance criteria in
+  `docs/requirements/day-04/acceptance-criteria.md` passed.
+- **Blocked / not done:** None for Day 4.
+- **Known issues left open:**
+  - No frontend unit-test framework exists; Day 4 used the production build plus
+    a headless-browser session (same as Day 3).
+  - The new table is created by startup `create_all`; no Alembic revision was
+    added (see ADR-0003 and ADR-0004).
+  - `frontend/node_modules/` and `frontend/dist/` remain tracked build artifacts
+    from earlier milestones (separate cleanup).
+  - Preferences are stored but not yet used by diagnosis, pacing or
+    recommendation engines (later milestones).
+- **Next session:** Day 5 when specified.
+
+### 2026-12-14 — Day 4 onboarding redesign
+- **Completed:**
+  - Inspected the implemented Day 4 form, the 20-question bank (primary KCs
+    ARR/REC/STKQ/MEMO only), lesson surfaces (none connected), and the live
+    `learner_preferences` schema/row before proposing the redesign.
+  - Removed primary goal, additional goals and global current proficiency from
+    the active API and UI. The Learning Track / Curriculum Scope
+    (`desired_depth`) now selects Fundamentals (8 foundational KCs) or
+    Interview-ready (all 10 KCs); Advanced is disabled/Coming soon and
+    rejected by the API because no advanced content exists.
+  - Added optional `target_date` (PostgreSQL `DATE`, ISO in API, past dates
+    rejected, omitted/null on PUT clears). Subject is now server-controlled
+    `dsa` and is not accepted in the request body.
+  - Added the idempotent startup migration in `app/migrations.py`: adds
+    `target_date`, drops `NOT NULL` from the three deprecated columns. No
+    Alembic revision, no dropped columns, no recreated records. Verified the
+    application role `akademos_app` owns the table before migrating.
+  - Updated the frontend form and completion page (Learning Track heading,
+    scope copy, coverage-in-progress note, disabled other subjects and
+    Advanced, target-date field with guarantee disclaimer) and rewrote
+    `test_onboarding.py` for the revised contract. ADR-0004, requirements,
+    acceptance criteria, architecture overview and testing docs updated.
+  - BKT, assessment responses, question content and the knowledge graph were
+    not modified.
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -q backend/tests/test_onboarding.py` -> **44 passed**.
+  - `backend/.venv/bin/pytest -q backend/tests` -> **95 passed, 1 warning**.
+  - `cd frontend && npm run build` -> succeeded (JS 340.88 kB, CSS 43.52 kB).
+  - Migration on development PostgreSQL as `akademos_app`: run twice
+    (idempotent); existing row id 8 verified UNCHANGED in every field;
+    deprecated columns NULL for new records.
+  - Live API walkthrough: 401 unauthenticated; create/update/clear-date;
+    two-user isolation; 422 for `advanced`, removed fields, `subject`,
+    `user_id`, unknown fields, past dates; logout/login retrieval.
+  - Headless Chromium: **49/49 checks passed**, including removed-field
+    absence, disabled Advanced, past-date validation, single-PUT save,
+    completion values, offline error/recovery, logout/login persistence.
+  - Temporary live/browser learners deleted; zero orphaned preference rows;
+    temporary learners had `bkt_state=0`, `bkt_trace=0`, `responses=0`.
+- **Results:** All redesign acceptance criteria passed.
+- **Blocked / not done:** None.
+- **Known issues left open:**
+  - Only 4 of 10 KCs have questions, so Fundamentals/Interview-ready
+    completion is not yet measurable end-to-end (documented; UI states it).
+  - `target_date` is persisted only; no scheduler consumes it yet.
+  - Deprecated columns remain nullable until a future deliberate cleanup.
+  - `frontend/node_modules/` and `frontend/dist/` remain tracked artifacts.
+- **Next session:** Day 5 when specified.

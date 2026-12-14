@@ -2,9 +2,10 @@
 
 ## Logical components
 - **Frontend:** React + TypeScript + Vite application (`frontend/`). Day 3 wires
-  it to the Day 2 auth and assessment APIs through a single `fetch` client; pages
-  whose APIs belong to later milestones show an explicit "not connected yet"
-  state instead of mock data.
+  it to the Day 2 auth and assessment APIs through a single `fetch` client; Day 4
+  adds the authenticated onboarding form and completion view. Pages whose APIs
+  belong to later milestones show an explicit "not connected yet" state instead
+  of mock data.
 - **API/backend:** Python + FastAPI (`backend/app/main.py`).
 - **Persistence:** SQLAlchemy + **PostgreSQL 16** via Psycopg 3 (`backend/app/database.py`, configured by `DATABASE_URL`). Day 2 supersedes the Day 1 SQLite default; SQLite is rejected at configuration time.
 - **Content:** version-controlled JSON under `backend/content/` (`graph.json`, `questions/{recursion,memoization,arrays,stack_queue}.json`), loaded and validated by `backend/app/content/` (`graph.py`, `questions.py`).
@@ -12,6 +13,7 @@
 - **Learner model:** pure BKT functions (`backend/app/algorithms/bkt.py`) and explicit plain-language labels (`backend/app/algorithms/labels.py`). Persisted evidence lives in `bkt_state` and `bkt_trace`.
 - **Authentication:** Argon2 password hashing via `pwdlib[argon2]` and signed HS256 JWT access tokens via PyJWT (`backend/app/services/auth_service.py`, `backend/app/api/auth.py`).
 - **Assessment APIs:** authenticated next-question retrieval and server-side answer submission (`backend/app/api/assessments.py`, `backend/app/services/assessment_service.py`).
+- **Onboarding API:** authenticated retrieval and upsert of self-reported learner preferences (`backend/app/api/onboarding.py`, `backend/app/services/onboarding_service.py`). Preferences are separate from BKT evidence.
 - **Pre-existing modules preserved from `title`:** the legacy learner/roadmap/resource models, routers, services, schemas, and repeated `alembic/` directory remain in the repository, but the legacy router is **no longer mounted** (see the Day 3 security follow-up below). Day 2 does not build on their diagnosis/recommendation behavior.
 - **LLM:** optional content drafting only; it must never determine correctness, BKT, diagnosis, or recommendation ranking.
 
@@ -27,10 +29,12 @@
 | Users model | `backend/app/models/user.py` |
 | Responses model | `backend/app/models/response.py` |
 | BKT state & trace models | `backend/app/models/bkt.py` |
+| Learner preferences model | `backend/app/models/learner_preferences.py` |
 | Authentication router & bearer dependency | `backend/app/api/auth.py` |
 | Assessment router | `backend/app/api/assessments.py` |
 | Assessment grading, selection, BKT transaction | `backend/app/services/assessment_service.py` |
 | Public assessment schemas | `backend/app/schemas/assessment.py` |
+| Onboarding router / service / schemas | `backend/app/api/onboarding.py`, `backend/app/services/onboarding_service.py`, `backend/app/schemas/onboarding.py` |
 | Canonical graph JSON | `backend/content/graph.json` |
 | Graph loader & DFS cycle validator | `backend/app/content/graph.py` |
 | Question JSON bank (20 items: `REC`, `MEMO`, `ARR`, `STKQ`) | `backend/content/questions/` |
@@ -41,6 +45,7 @@
 | Route guard | `frontend/src/components/auth/ProtectedRoute.tsx` |
 | Mastery label display | `frontend/src/components/ui/MasteryLabel.tsx` |
 | Connected assessment UI | `frontend/src/pages/Assessment.tsx` |
+| Connected onboarding UI | `frontend/src/pages/Onboarding.tsx`, `frontend/src/pages/OnboardingComplete.tsx` |
 | PostgreSQL integration tests | `backend/tests/` and `backend/tests/conftest.py` |
 
 ## Persistence model (Day 2)
@@ -51,6 +56,7 @@
 | `responses` | One accepted answer | unique `(user_id, request_id)` for idempotency; unique `(user_id, question_id)` so a question is answered once; FK to `users` |
 | `bkt_state` | One current state per learner/KC | unique `(user_id, kc_id)`; probability/count checks; FK to `users` |
 | `bkt_trace` | One immutable evidence record per response | unique `response_id`; FK to `responses` and `users`; prior/updated probability, label, parameter version |
+| `learner_preferences` | One self-reported onboarding record per learner | unique `user_id`; FK to `users` with cascade; JSONB day list; canonical-value, 10–480 minute and array checks; nullable `target_date DATE`; deprecated goal/proficiency columns preserved nullable |
 
 All learner-owned rows cascade on user deletion. Probability and answer-count checks
 are enforced in PostgreSQL. Raw probabilities are internal evidence and are not
@@ -112,9 +118,51 @@ recommendations, roadmap generation, lessons, LLM features, resource tracking,
 progress analytics, or a knowledge-graph API. The only backend change is the
 explicit development CORS allow-list (`localhost` and `127.0.0.1` on port 5173).
 
+## Day 4 onboarding boundary
+
+Day 4 replaces the onboarding placeholder with persistent self-reported
+preferences. The Day 4 redesign simplified the form to the information the
+future engine can genuinely use:
+
+1. `GET /api/onboarding` returns `{"completed": false, "preferences": null}` or
+   the authenticated learner's saved record. `PUT /api/onboarding` upserts the
+   record for the JWT learner and returns the saved values. Both require a valid
+   bearer token; request bodies containing `user_id`, `subject`, removed fields
+   or unknown fields are rejected with 422.
+2. `learner_preferences` stores the server-controlled subject `dsa`, the
+   curriculum scope (`desired_depth`: `fundamentals` = 8 foundational KCs,
+   `interview_ready` = all 10 KCs), 10–480 daily minutes, canonical available
+   days and an optional nullable `target_date DATE`. The unique `user_id`
+   constraint enforces one record per learner. The original goal/proficiency
+   columns are deprecated, nullable and preserved; the active API neither
+   reads nor writes them. An idempotent startup helper
+   (`app/migrations.py`) applies these additive changes after `create_all`.
+3. `frontend/src/pages/Onboarding.tsx` renders the fixed DSA domain (other
+   subjects disabled as Coming soon), the Learning Track selector with scope
+   explanations (Advanced disabled), daily minutes, available days and the
+   optional target date, with validation and saved-value prefill. A successful
+   save navigates to `/onboarding/complete`, which re-fetches the record before
+   displaying it. Both routes are protected, and the authenticated sidebar
+   links to Preferences.
+4. Preferences are self-report, not evidence. Onboarding code never reads or
+   writes BKT parameters, probabilities, labels, responses or traces. There is
+   no self-reported proficiency; assessment answers establish knowledge.
+   Interview-ready copy states that content coverage is still in progress —
+   only four KCs have questions today, so ten-KC completion is not yet
+   measurable. No scheduler exists merely because `target_date` is stored.
+
+Day 4 deliberately does **not** consume preferences in diagnosis, pacing,
+scheduling, recommendations or roadmap logic, and adds no new BKT behaviour.
+See `docs/architecture/adr/ADR-0004-learner-preferences.md`.
+
 ## Schema creation and migrations
 For this MVP, FastAPI's startup lifespan calls `app.database.init_db()`, which uses
 the existing SQLAlchemy `Base.metadata.create_all` mechanism. The pre-existing
-Alembic directory is retained but no new revision was introduced in Day 2. See
-`docs/architecture/adr/ADR-0003-postgres-auth-assessment.md` for the rationale and
+Alembic directory is retained but no new revision was introduced in Day 2 or
+Day 4. Day 4 adds only the new `learner_preferences` table through this mechanism;
+the Day 4 redesign then applies additive changes (nullable `target_date`,
+nullable deprecated columns) through the idempotent startup helper in
+`app/migrations.py`. Existing tables and data are untouched. See
+`docs/architecture/adr/ADR-0003-postgres-auth-assessment.md` and
+`docs/architecture/adr/ADR-0004-learner-preferences.md` for the rationale and
 the known limitation.
