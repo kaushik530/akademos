@@ -9,8 +9,10 @@ from app.algorithms.bkt import (
     update_bkt,
 )
 from app.algorithms.labels import LABEL_NO_EVIDENCE, classify_kc_label
+from app.content.graph import load_graph
 from app.content.questions import QuestionRecord, load_questions
 from app.models.bkt import BKTState, BKTTrace
+from app.models.learner_preferences import LearnerPreferences
 from app.models.response import Response
 from app.models.user import User
 from app.schemas.assessment import (
@@ -51,9 +53,40 @@ def load_question_bank() -> list[QuestionRecord]:
     return load_questions()
 
 
+# Curriculum scope from Day 4: ``fundamentals`` covers the eight foundational
+# KCs, while ``interview_ready`` covers all ten. The two target KCs (DP and
+# DIJK) are excluded from fundamentals retrieval; no other track filtering is
+# applied today (unset preferences preserve the full-bank behavior).
+FUNDAMENTALS_EXCLUDED_KCS = frozenset({"DP", "DIJK"})
+
+
 def _ordered_questions(questions: list[QuestionRecord]) -> list[QuestionRecord]:
-    """Stable deterministic order for reproducible next-question selection."""
-    return sorted(questions, key=lambda question: question.id)
+    """Order questions by curriculum KC order, then ID (deterministic).
+
+    The canonical KC declaration order in ``content/graph.json`` is already a
+    topological order of the prerequisite edges, so prerequisites precede the
+    targets that depend on them (e.g. GRAPH/HEAP before DIJK, MEMO/ARR before DP).
+    """
+    kc_order = {kc.id: index for index, kc in enumerate(load_graph().kcs)}
+    return sorted(
+        questions,
+        key=lambda question: (kc_order.get(question.kc, len(kc_order)), question.id),
+    )
+
+
+def _desired_depth(db: Session, user_id: int) -> str | None:
+    preferences = (
+        db.query(LearnerPreferences)
+        .filter(LearnerPreferences.user_id == user_id)
+        .one_or_none()
+    )
+    return preferences.desired_depth if preferences is not None else None
+
+
+def _allowed_for_depth(question: QuestionRecord, desired_depth: str | None) -> bool:
+    if desired_depth == "fundamentals":
+        return question.kc not in FUNDAMENTALS_EXCLUDED_KCS
+    return True
 
 
 def answered_question_ids(db: Session, user_id: int) -> set[str]:
@@ -70,10 +103,13 @@ def select_next_question(
     user_id: int,
     questions: list[QuestionRecord] | None = None,
 ) -> QuestionRecord | None:
-    """Return the first unseen question in deterministic order, or None."""
+    """Return the first unseen question allowed for the learner's track, or None."""
     bank = _ordered_questions(questions if questions is not None else load_question_bank())
     answered = answered_question_ids(db, user_id)
+    desired_depth = _desired_depth(db, user_id)
     for question in bank:
+        if not _allowed_for_depth(question, desired_depth):
+            continue
         if question.id not in answered:
             return question
     return None

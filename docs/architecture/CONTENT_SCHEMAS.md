@@ -53,5 +53,25 @@ For MCQs, each distractor should have a `misconception` tag describing the misco
 - Typed grading collapses whitespace and applies case-folding, then compares
   against `answer.expected` plus every explicit `accepted_variants` entry. There
   is no fuzzy, substring, numerical, or LLM grading.
-- The bank now contains 20 items across `REC`, `MEMO`, `ARR`, and `STKQ`; each KC
-  has 2 diagnostic, 1 guided, and 2 reassessment items.
+- The bank contains 28 items across 8 of 10 KCs. The original 20 items cover
+  `REC`, `MEMO`, `ARR`, and `STKQ` with 2 diagnostic, 1 guided, and 2 reassessment
+  items each.
+- Day 6 adds 8 diagnostic-only items (1 typed + 1 MCQ per KC) for four KCs:
+  - `DP` (`DP-DIAG-01` coin-change table state; `DP-DIAG-02` overlapping
+    subproblems and optimal substructure)
+  - `DIJK` (`DIJK-DIAG-01` weighted shortest-path relaxation; `DIJK-DIAG-02`
+    non-negative edge-weight requirement)
+  - `GRAPH` (`GRAPH-DIAG-01` BFS layer distance; `GRAPH-DIAG-02` visited-set
+    necessity)
+  - `HEAP` (`HEAP-DIAG-01` min-heap sift-up after insert; `HEAP-DIAG-02`
+    min-frontier extraction for Dijkstra)
+- `BIGO` and `TREE` still have no questions. TREE is a soft prerequisite on the
+  `TREE → HEAP → DIJK` path, so TREE remains an honest `bank_missing` limitation
+  in diagnosis; BIGO is isolated in the graph and is not required for either
+  target walkthrough. Asked about any of the four new KCs, a learner has at most
+  two diagnostic items and no guided/reassessment items yet.
+- Assessment retrieval order is curriculum KC order (the KC declaration order in
+  `content/graph.json`, which is already a topological order of the edges), then
+  question ID. `fundamentals` learners receive the 24 items for the eight
+  foundational KCs and never automatically receive DP or DIJK items;
+  `interview_ready` and learners with no saved preferences receive all 28.

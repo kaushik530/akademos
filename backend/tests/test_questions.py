@@ -30,7 +30,8 @@ def _raw_canonical_questions() -> list[dict]:
 def test_canonical_questions_load_and_meet_day2_allocation():
     graph = load_graph()
     questions = load_questions(graph=graph)
-    assert len(questions) == 20
+    assert len(questions) == 28
+    assert len({q.id for q in questions}) == 28
 
     groups = {
         kc: [q for q in questions if q.kc == kc]
@@ -41,6 +42,15 @@ def test_canonical_questions_load_and_meet_day2_allocation():
         assert sum(1 for q in group if q.kind == "diagnostic") == 2, kc
         assert sum(1 for q in group if q.kind == "guided") == 1, kc
         assert sum(1 for q in group if q.kind == "reassess") == 2, kc
+
+    # Day 6: two diagnostic items per newly covered KC (DP/DIJK targets and
+    # GRAPH/HEAP prerequisites for Dijkstra). Guided/reassess items were not
+    # authored for these KCs; this limitation is documented in Day 6 docs.
+    for kc in ("DP", "DIJK", "GRAPH", "HEAP"):
+        group = [q for q in questions if q.kc == kc]
+        assert len(group) == 2, kc
+        assert all(q.kind == "diagnostic" for q in group), kc
+        assert {q.format for q in group} == {"typed", "mcq"}, kc
 
     typed_count = sum(1 for q in questions if q.format == "typed")
     assert typed_count >= 10
