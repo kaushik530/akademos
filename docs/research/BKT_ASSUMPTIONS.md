@@ -13,3 +13,14 @@ These are fixed initial assumptions for the MVP, not fitted parameters:
 Document these as assumptions in code and reports. Do not claim DSA calibration. Do not expose an unseen learner's initial prior as observed mastery. The learner-facing label is `no_evidence` until at least two answers exist for the KC.
 
 For each response, calculate the observation posterior first, then apply the learning transition. No forgetting model is included in the MVP.
+
+## Day 5 diagnosis assumptions (not BKT parameters)
+
+Diagnosis (`app/algorithms/diagnosis.py`) consumes BKT labels/counts unchanged and
+adds proposed rules: a prerequisite gap is `confirmed` only for a `needs_practice`
+label with a wrong-answer majority; conflicting evidence never confirms or
+rejects a gap (ties/conflicts downgrade to `suspected` or `inconclusive`);
+fewer than two answers can never confirm or reject a gap. Missing evidence for
+the target yields `insufficient_evidence`, not `no_struggle`. Probe budgets
+(max 2 per KC, max 4 per run) are unvalidated assumptions pending pilot data.
+No BKT parameter values were changed by Day 5.
