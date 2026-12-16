@@ -14,6 +14,7 @@
 - **Authentication:** Argon2 password hashing via `pwdlib[argon2]` and signed HS256 JWT access tokens via PyJWT (`backend/app/services/auth_service.py`, `backend/app/api/auth.py`).
 - **Assessment APIs:** authenticated next-question retrieval and server-side answer submission (`backend/app/api/assessments.py`, `backend/app/services/assessment_service.py`).
 - **Onboarding API:** authenticated retrieval and upsert of self-reported learner preferences (`backend/app/api/onboarding.py`, `backend/app/services/onboarding_service.py`). Preferences are separate from BKT evidence.
+- **Diagnosis API (Day 7):** authenticated, read-only prerequisite diagnosis (`backend/app/api/diagnosis.py`, `backend/app/schemas/diagnosis.py`, adapter in `backend/app/services/diagnosis_service.py`) over the unchanged Day 5 pure engine (`backend/app/algorithms/diagnosis.py`).
 - **Pre-existing modules preserved from `title`:** the legacy learner/roadmap/resource models, routers, services, schemas, and repeated `alembic/` directory remain in the repository, but the legacy router is **no longer mounted** (see the Day 3 security follow-up below). Day 2 does not build on their diagnosis/recommendation behavior.
 - **LLM:** optional content drafting only; it must never determine correctness, BKT, diagnosis, or recommendation ranking.
 
@@ -35,6 +36,8 @@
 | Assessment grading, selection, BKT transaction | `backend/app/services/assessment_service.py` |
 | Public assessment schemas | `backend/app/schemas/assessment.py` |
 | Onboarding router / service / schemas | `backend/app/api/onboarding.py`, `backend/app/services/onboarding_service.py`, `backend/app/schemas/onboarding.py` |
+| Pure prerequisite diagnosis engine | `backend/app/algorithms/diagnosis.py` |
+| Diagnosis router / schemas / service adapter | `backend/app/api/diagnosis.py`, `backend/app/schemas/diagnosis.py`, `backend/app/services/diagnosis_service.py` |
 | Canonical graph JSON | `backend/content/graph.json` |
 | Graph loader & DFS cycle validator | `backend/app/content/graph.py` |
 | Question JSON bank (28 items across 8 KCs: original `REC`, `MEMO`, `ARR`, `STKQ`; Day 6 diagnostic-only `DP`, `DIJK`, `GRAPH`, `HEAP`) | `backend/content/questions/` |
@@ -80,6 +83,23 @@ part of learner-facing API contracts.
    label function, and writes the response, state, and trace in one transaction.
 6. Identical request-ID retries return the stored result. Changed payloads with the
    same request ID, and new request IDs for an answered question, return HTTP 409.
+
+## Diagnosis API flow (Day 7)
+
+1. `GET /api/diagnosis/{target_kc}` requires the same bearer dependency as the
+   assessment and onboarding routes; missing, invalid, or expired tokens return
+   HTTP 401. The learner is always taken from the JWT `sub` claim.
+2. The target is validated against the graph KC IDs (unknown/wrong case → 404).
+   `fundamentals` learners requesting DP or DIJK receive 403; foundational
+   targets remain available. Unset, `interview_ready`, and legacy stored
+   `advanced` preferences allow full-graph targets.
+3. The service adapter builds evidence from the learner's persisted responses
+   and BKT states, invokes the unchanged Day 5 algorithm, and serializes the
+   result. Outcomes such as `insufficient_evidence` are ordinary HTTP 200
+   results, not errors.
+4. Recommended probe IDs are mapped through the existing `to_public_question`
+   serializer, so no answer key, explanation, misconception, or review metadata
+   is exposed. No diagnosis state is persisted and the GET performs no writes.
 
 ## Dependency direction
 Presentation/API and persistence layers may call domain services. Domain engine
@@ -168,6 +188,23 @@ order, and filters retrieval for `fundamentals` learners to exclude DP/DIJK.
 BIGO and TREE remain without questions; DP and DIJK now have target items but
 their guided/reassessment coverage is still missing. BKT parameters, labels,
 grading, idempotency, and the diagnosis algorithm are unchanged.
+
+## Day 7 diagnosis API boundary
+
+Day 7 mounts the existing diagnosis service at `GET /api/diagnosis/{target_kc}`
+with a Pydantic response schema and OpenAPI documentation. The adapter reuses
+the existing public question serializer for probes and avoids exposing raw BKT
+probabilities. Learning-track scope reuses `FUNDAMENTALS_EXCLUDED_KCS` and the
+stored preferences to return 403 for DP/DIJK under `fundamentals`; this is the
+first API consumption of preferences beyond onboarding, and preferences remain
+self-report rather than assessment evidence. BKT logic, grading, database
+schema, and idempotency are unchanged. A follow-up bug fix made the Day 5
+algorithm classify target evidence from overall label/counts via
+`classify_gap_state` (instead of `last_correct`): inconclusive targets such as
+single correct or conflicting unclear evidence now return
+`insufficient_evidence`, while `looks_solid` returns `no_struggle` and
+confirmed/suspected evidence triggers investigation. No diagnosis snapshots are
+stored. See `docs/requirements/day-07/` for the contract and test results.
 
 ## Schema creation and migrations
 For this MVP, FastAPI's startup lifespan calls `app.database.init_db()`, which uses

@@ -9,6 +9,12 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.algorithms.labels import (  # noqa: E402
+    LABEL_LOOKS_SOLID,
+    LABEL_NEEDS_PRACTICE,
+    LABEL_NO_EVIDENCE,
+    LABEL_UNCLEAR,
+)
 from app.algorithms.bkt import ASSUMED_BKT_PARAMS, update_bkt  # noqa: E402
 from app.algorithms.diagnosis import (  # noqa: E402
     OUTCOME_INSUFFICIENT_EVIDENCE,
@@ -55,6 +61,23 @@ def ev(kc: str, pattern: str, fmt: str = "mcq") -> EvidenceSummary:
         total_answers=len(pattern),
         correct_answers=pattern.count("C"),
         wrong_answers=pattern.count("W"),
+        responses=tuple(responses),
+    )
+
+
+def ev_mixed(kc: str, steps: list[tuple[bool, str]]) -> EvidenceSummary:
+    """Explicit fixture for mixed-format sequences in submission order."""
+    p = ASSUMED_BKT_PARAMS.p_l0
+    responses = []
+    for i, (correct, fmt) in enumerate(steps):
+        p = update_bkt(p, correct=correct, question_format=fmt)
+        responses.append(ResponseEvidence(question_id=f"{kc}-Q{i}", correct=correct))
+    return EvidenceSummary(
+        kc_id=kc,
+        p_known=p,
+        total_answers=len(steps),
+        correct_answers=sum(1 for correct, _ in steps if correct),
+        wrong_answers=sum(1 for correct, _ in steps if not correct),
         responses=tuple(responses),
     )
 
@@ -305,3 +328,102 @@ def test_evidence_summary_rejects_inconsistent_counts():
 def test_no_prerequisites_target_is_itself():
     result = diagnose(GRAPH, "BIGO", evidence={"BIGO": target_wrong("BIGO")})
     assert result.outcome == OUTCOME_TARGET_ITSELF
+
+
+# 15. Target evidence classification uses overall evidence, not latest answer.
+def test_target_looks_solid_with_two_correct_answers_is_no_struggle():
+    evidence = ev("DP", "CC")
+    assert evidence.label == LABEL_LOOKS_SOLID
+    result = diagnose(GRAPH, "DP", evidence={"DP": evidence}, probe_pool=POOL)
+    assert result.outcome == OUTCOME_NO_STRUGGLE
+    assert result.findings == ()
+    assert result.recommended_probes == ()
+
+
+def test_target_unclear_with_conflicting_correct_and_wrong_is_not_no_struggle():
+    # Typed wrong followed by MCQ correct: overall label is unclear (1-1).
+    evidence = ev_mixed("DP", [(False, "typed"), (True, "mcq")])
+    assert evidence.label == LABEL_UNCLEAR
+    assert evidence.correct_answers == evidence.wrong_answers == 1
+
+    result = diagnose(GRAPH, "DP", evidence={"DP": evidence}, probe_pool=POOL)
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert "unclear_not_wrong_majority" in result.reasons
+    assert result.findings == ()
+    assert result.recommended_probes == ()
+
+
+def test_target_conflicting_looks_solid_is_inconclusive_not_no_struggle():
+    # Typed correct followed by MCQ wrong: label looks_solid (p>0.70) but 1-1 conflict.
+    evidence = ev_mixed("DP", [(True, "typed"), (False, "mcq")])
+    assert evidence.label == LABEL_LOOKS_SOLID
+    assert evidence.correct_answers == evidence.wrong_answers == 1
+
+    result = diagnose(GRAPH, "DP", evidence={"DP": evidence}, probe_pool=POOL)
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert "conflicting_evidence" in result.reasons
+    assert result.findings == ()
+
+
+def test_target_needs_practice_with_two_wrong_answers_triggers_investigation():
+    evidence = ev("DP", "WW")
+    assert evidence.label == LABEL_NEEDS_PRACTICE
+
+    result = diagnose(GRAPH, "DP", evidence={"DP": evidence}, probe_pool=POOL)
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert result.reasons == ("target_struggle",)
+    assert result.finding_for("MEMO") is not None
+    assert result.finding_for("ARR") is not None
+    assert result.recommended_probes
+
+
+def test_target_no_evidence_with_one_correct_answer_is_insufficient():
+    evidence = ev("DP", "C")
+    assert evidence.label == LABEL_NO_EVIDENCE
+
+    result = diagnose(GRAPH, "DP", evidence={"DP": evidence}, probe_pool=POOL)
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert "single_correct" in result.reasons
+    assert result.findings == ()
+    assert result.recommended_probes == ()
+
+
+def test_target_missing_evidence_is_insufficient_evidence():
+    result = diagnose(GRAPH, "DP", evidence={}, probe_pool=POOL)
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert result.reasons == ("missing_evidence",)
+    assert result.findings == ()
+    assert result.recommended_probes == ()
+
+
+def test_explicit_target_struggle_false_overrides_target_evidence():
+    evidence = ev("DP", "WW")
+    assert evidence.label == LABEL_NEEDS_PRACTICE
+
+    result = diagnose(
+        GRAPH,
+        "DP",
+        evidence={"DP": evidence},
+        target_struggle=False,
+        probe_pool=POOL,
+    )
+    assert result.outcome == OUTCOME_NO_STRUGGLE
+    assert result.findings == ()
+    assert result.recommended_probes == ()
+
+
+def test_explicit_target_struggle_true_overrides_inconclusive_target_evidence():
+    evidence = ev("DP", "C")
+    assert evidence.label == LABEL_NO_EVIDENCE
+
+    result = diagnose(
+        GRAPH,
+        "DP",
+        evidence={"DP": evidence},
+        target_struggle=True,
+        probe_pool=POOL,
+    )
+    assert "target_struggle" in result.reasons
+    assert result.finding_for("MEMO") is not None
+    assert result.finding_for("ARR") is not None
+    assert result.recommended_probes

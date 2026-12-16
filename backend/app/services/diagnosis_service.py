@@ -12,7 +12,16 @@ from app.algorithms.diagnosis import (
 from app.content.graph import load_graph
 from app.models.bkt import BKTState
 from app.models.response import Response
-from app.services.assessment_service import answered_question_ids, load_question_bank
+from app.schemas.diagnosis import (
+    DiagnosisFindingResponse,
+    DiagnosisResponse,
+    TargetEvidenceResponse,
+)
+from app.services.assessment_service import (
+    answered_question_ids,
+    load_question_bank,
+    to_public_question,
+)
 
 
 def build_evidence_summaries(
@@ -79,6 +88,25 @@ def build_probe_pool(
     return {kc_id: tuple(ids) for kc_id, ids in pool.items()}, answered
 
 
+def _diagnose_with_evidence(
+    db: Session,
+    user_id: int,
+    target_kc: str,
+    config: DiagnosisConfig,
+) -> tuple[DiagnosisResult, dict[str, EvidenceSummary]]:
+    evidence = build_evidence_summaries(db, user_id)
+    probe_pool, answered = build_probe_pool(db, user_id)
+    result = diagnose(
+        load_graph(),
+        target_kc,
+        evidence=evidence,
+        probe_pool=probe_pool,
+        answered_question_ids=answered,
+        config=config,
+    )
+    return result, evidence
+
+
 def diagnose_learner(
     db: Session,
     user_id: int,
@@ -90,13 +118,61 @@ def diagnose_learner(
     No diagnosis state is persisted; the result is reproducible from the
     response/BKT rows, the canonical graph, and the question bank.
     """
-    evidence = build_evidence_summaries(db, user_id)
-    probe_pool, answered = build_probe_pool(db, user_id)
-    return diagnose(
-        load_graph(),
-        target_kc,
-        evidence=evidence,
-        probe_pool=probe_pool,
-        answered_question_ids=answered,
-        config=config,
+    result, _evidence = _diagnose_with_evidence(db, user_id, target_kc, config)
+    return result
+
+
+def get_diagnosis_response(
+    db: Session,
+    user_id: int,
+    target_kc: str,
+    config: DiagnosisConfig = DiagnosisConfig(),
+) -> DiagnosisResponse:
+    """Adapter that serializes the existing pure diagnosis result for the API.
+
+    Read-only: performs no writes and reuses the existing public question
+    serializer for probes so answer keys/explanations never leave the backend.
+    """
+    result, evidence = _diagnose_with_evidence(db, user_id, target_kc, config)
+
+    questions_by_id = {question.id: question for question in load_question_bank()}
+    probes = [
+        to_public_question(questions_by_id[question_id])
+        for question_id in result.recommended_probes
+    ]
+
+    target_summary = evidence.get(target_kc)
+    target_evidence = None
+    if target_summary is not None:
+        target_evidence = TargetEvidenceResponse(
+            label=target_summary.label,
+            total_answers=target_summary.total_answers,
+            correct_answers=target_summary.correct_answers,
+            wrong_answers=target_summary.wrong_answers,
+        )
+
+    findings = [
+        DiagnosisFindingResponse(
+            kc_id=finding.kc_id,
+            state=finding.state,
+            distance=finding.distance,
+            is_soft_path=finding.is_soft_path,
+            path=list(finding.path),
+            reasons=list(finding.reasons),
+            total_answers=finding.total_answers,
+            correct_answers=finding.correct_answers,
+            wrong_answers=finding.wrong_answers,
+        )
+        for finding in result.findings
+    ]
+
+    return DiagnosisResponse(
+        target_kc=result.target_kc,
+        outcome=result.outcome,
+        primary_root_kc=result.primary_root,
+        target_evidence=target_evidence,
+        findings=findings,
+        recommended_probes=probes,
+        further_investigation_possible=bool(probes),
+        reasons=list(result.reasons),
     )

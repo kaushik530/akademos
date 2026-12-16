@@ -260,19 +260,14 @@ def _assert_acyclic_from(
             visit(kc_id, [])
 
 
-def _target_is_struggling(
-    evidence: EvidenceSummary | None, explicit: bool | None
-) -> bool:
-    if explicit is not None:
-        return explicit
-    if evidence is None or evidence.total_answers == 0:
-        return False
-    if evidence.label == LABEL_LOOKS_SOLID:
-        return False
-    if evidence.label == LABEL_NEEDS_PRACTICE:
-        return True
-    # no_evidence (<2 answers) or unclear: only a latest wrong answer signals struggle.
-    return evidence.last_correct is False
+def _target_evidence_status(
+    evidence: EvidenceSummary | None,
+) -> tuple[str, tuple[str, ...]]:
+    """Classify target evidence from overall counts and label, not latest answer.
+
+    Reuses the same conservative gap-state rules applied to prerequisite KCs.
+    """
+    return classify_gap_state(evidence)
 
 
 _STATE_PRIORITY = {
@@ -317,7 +312,10 @@ def diagnose(
     filtered to unanswered diagnostic items by the caller); IDs in
     ``answered_question_ids`` or in the learner's recorded responses are
     excluded defensively. ``target_struggle`` defaults to deriving from the
-    target's own evidence (latest primary wrong, or a needs-practice label).
+    target's overall evidence using the same gap-state classification as
+    prerequisites: ``confirmed``/``suspected`` triggers investigation,
+    ``rejected`` returns ``no_struggle``, and ``inconclusive`` returns
+    ``insufficient_evidence``. The latest answer alone never decides.
     """
     evidence = evidence or {}
     probe_pool = probe_pool or {}
@@ -331,18 +329,27 @@ def diagnose(
     _assert_acyclic_from(adjacency)
 
     target_evidence = evidence.get(target_kc)
-    if target_struggle is None and (
-        target_evidence is None
-        or target_evidence.p_known is None
-        or target_evidence.total_answers == 0
-    ):
-        # No evidence that the learner struggles is not evidence that they do not.
-        return DiagnosisResult(
-            target_kc=target_kc,
-            outcome=OUTCOME_INSUFFICIENT_EVIDENCE,
-            reasons=(REASON_MISSING_EVIDENCE,),
-        )
-    if not _target_is_struggling(target_evidence, target_struggle):
+    if target_struggle is None:
+        if (
+            target_evidence is None
+            or target_evidence.p_known is None
+            or target_evidence.total_answers == 0
+        ):
+            # No evidence that the learner struggles is not evidence that they do not.
+            return DiagnosisResult(
+                target_kc=target_kc,
+                outcome=OUTCOME_INSUFFICIENT_EVIDENCE,
+                reasons=(REASON_MISSING_EVIDENCE,),
+            )
+        target_state, target_reasons = _target_evidence_status(target_evidence)
+        if target_state == STATE_INCONCLUSIVE:
+            return DiagnosisResult(
+                target_kc=target_kc,
+                outcome=OUTCOME_INSUFFICIENT_EVIDENCE,
+                reasons=target_reasons,
+            )
+        target_struggle = target_state in (STATE_CONFIRMED, STATE_SUSPECTED)
+    if not target_struggle:
         return DiagnosisResult(target_kc=target_kc, outcome=OUTCOME_NO_STRUGGLE)
 
     reasons_top: list[str] = [REASON_TARGET_STRUGGLE]

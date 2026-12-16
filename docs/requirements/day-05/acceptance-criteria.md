@@ -1,6 +1,8 @@
 # Day 5 — Acceptance Criteria
 
 - [x] No prior evidence / missing BKT state → `insufficient_evidence`, never a confirmed gap.
+- [x] Target evidence is classified from overall label/counts/conflicts, not the latest answer: `looks_solid` without conflict → `no_struggle`; `needs_practice`/confirmed/suspected → prerequisite investigation; single correct (`no_evidence`) and conflicting `unclear`/`looks_solid` without wrong majority → `insufficient_evidence`; single wrong still triggers investigation.
+- [x] Explicit `target_struggle=True/False` overrides derived target status.
 - [x] Incorrect target answer triggers investigation; correct/`looks_solid` target → `no_struggle`.
 - [x] One wrong prerequisite answer → `suspected` (not proof); WW with wrong majority → `confirmed`.
 - [x] Multiple suspected prerequisites reported deterministically (distance, hard-before-soft, state, KC id).

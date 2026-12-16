@@ -21,6 +21,10 @@ adds proposed rules: a prerequisite gap is `confirmed` only for a `needs_practic
 label with a wrong-answer majority; conflicting evidence never confirms or
 rejects a gap (ties/conflicts downgrade to `suspected` or `inconclusive`);
 fewer than two answers can never confirm or reject a gap. Missing evidence for
-the target yields `insufficient_evidence`, not `no_struggle`. Probe budgets
-(max 2 per KC, max 4 per run) are unvalidated assumptions pending pilot data.
-No BKT parameter values were changed by Day 5.
+the target yields `insufficient_evidence`, not `no_struggle`. Target evidence
+uses the same overall classification (not the latest answer alone): rejected
+`looks_solid` → `no_struggle`, confirmed/suspected → prerequisite
+investigation, and inconclusive (e.g. single correct or conflicting `unclear`)
+→ `insufficient_evidence`; explicit `target_struggle=True/False` overrides.
+Probe budgets (max 2 per KC, max 4 per run) are unvalidated assumptions pending
+pilot data. No BKT parameter values were changed by Day 5.

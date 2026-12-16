@@ -32,6 +32,24 @@ Missing BKT state is never a gap, and missing target evidence yields
 `insufficient_evidence`, not `no_struggle`. When multiple confirmed hard
 prerequisites exist, the deepest one is the primary root.
 
+The target KC uses the same overall-evidence classification as prerequisites
+(not the latest answer alone):
+- `rejected` (`looks_solid` with no conflict) → `no_struggle`.
+- `confirmed` / `suspected` (e.g. `needs_practice`, single wrong, unclear with
+  wrong majority) → trigger prerequisite investigation.
+- `inconclusive` (e.g. single correct/`no_evidence`, one-correct/one-wrong
+  `unclear` without wrong majority, conflicting `looks_solid`) →
+  `insufficient_evidence` with the classification reasons, no findings/probes.
+- `target_struggle=True/False` explicitly overrides the derived status.
+
+## Day 5 follow-up: target-evidence bug fix
+The original `_target_is_struggling` helper fell back to `last_correct` for
+`no_evidence` (<2 answers) and `unclear` evidence. That made one correct answer
+return `no_struggle` and made a 1-1 conflicting target depend on answer order
+(latest correct → `no_struggle`). The fix removes that latest-answer heuristic
+and reuses `classify_gap_state` on the target evidence. BKT parameters, update
+logic and mastery labels are unchanged.
+
 ## Assumptions requiring validation
 - Wrong-majority condition for confirmed/suspected downgrades.
 - Probe budgets: max 2 per KC, max 4 per diagnosis run.
