@@ -1,0 +1,139 @@
+[
+  {
+    "id": "REC-DIAG-01",
+    "kc": "REC",
+    "also": [],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "Consider f(n): if n <= 1 return 1; else return n * f(n - 2). What integer does f(5) return?",
+    "options": null,
+    "answer": {
+      "expected": "15",
+      "accepted_variants": ["15"]
+    },
+    "explanation": "f(5) = 5 * f(3), f(3) = 3 * f(1), and f(1) hits the base case and returns 1. Multiplying back up gives 5 * 3 * 1 = 15.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "REC-DIAG-02",
+    "kc": "REC",
+    "also": ["STKQ"],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Consider count(n): if n == 0 return; print(n); count(n - 1); print(n). What sequence is printed for count(2)?",
+    "options": [
+      {
+        "id": "a",
+        "text": "2 1 1 2",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "2 1 2 1",
+        "misconception": "assumes_sequential_loop_instead_of_lifo_stack_unwinding"
+      },
+      {
+        "id": "c",
+        "text": "1 2 2 1",
+        "misconception": "ignores_pre_recursion_statement_order"
+      },
+      {
+        "id": "d",
+        "text": "2 1",
+        "misconception": "forgets_post_recursion_execution_after_base_case"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Before recursing, count(2) prints 2 and count(1) prints 1. After count(0) returns, count(1) resumes to print 1, then count(2) resumes to print 2, yielding 2 1 1 2.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "REC-GUID-01",
+    "kc": "REC",
+    "also": [],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Consider calls(n): if n <= 0 return 0; return 1 + calls(n - 1) + calls(n - 1). How many total invocations of calls(...) occur when evaluating calls(2) (including the initial call)?",
+    "options": null,
+    "answer": {
+      "expected": "7",
+      "accepted_variants": ["7"]
+    },
+    "explanation": "Worked trace: calls(2) makes 2 calls to calls(1). Each calls(1) makes 2 calls to calls(0). Each calls(0) hits the base case and makes 0 further calls. Total invocations = 1 (for n=2) + 2 (for n=1) + 4 (for n=0) = 7.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "REC-REAS-01",
+    "kc": "REC",
+    "also": ["ARR"],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Consider sum_even(arr, i): if i >= len(arr) return 0; add = arr[i] if arr[i] % 2 == 0 else 0; return add + sum_even(arr, i + 1). What does sum_even([3, 4, 7, 2], 0) return?",
+    "options": null,
+    "answer": {
+      "expected": "6",
+      "accepted_variants": ["6"]
+    },
+    "explanation": "At i=0 (3 is odd -> 0), i=1 (4 is even -> 4), i=2 (7 is odd -> 0), i=3 (2 is even -> 2), and i=4 hits the base case 0. The sum is 0 + 4 + 0 + 2 + 0 = 6.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "REC-REAS-02",
+    "kc": "REC",
+    "also": [],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "A function power(x, k) computes x^k for integers k >= 0 via: if k == 0 return 1; return x * power(x, k - 1). Which change causes infinite recursion for positive k?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Calling power(x, k) instead of power(x, k - 1) in the recursive step",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "Returning 1 when k == 0",
+        "misconception": "confuses_identity_base_case_with_infinite_loop"
+      },
+      {
+        "id": "c",
+        "text": "Multiplying by x after the recursive call returns",
+        "misconception": "believes_non_tail_multiplication_prevents_termination"
+      },
+      {
+        "id": "d",
+        "text": "Passing x unchanged into the recursive call",
+        "misconception": "confuses_invariant_argument_with_progress_parameter"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Termination requires each recursive call to move the progress parameter k strictly closer to the base case k == 0. Calling power(x, k) leaves k unchanged, so the base case is never reached for k > 0.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]

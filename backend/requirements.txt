@@ -9,3 +9,7 @@ python-multipart
 pypdf
 python-docx
 python-dotenv
+pwdlib[argon2]
+PyJWT==2.15.1
+pytest
+httpx

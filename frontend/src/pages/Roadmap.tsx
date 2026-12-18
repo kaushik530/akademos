@@ -1,104 +1,32 @@
-import { Clock3, RefreshCw, Route } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import AppShell from "../components/layout/AppShell";
-import RoadmapList from "../components/roadmap/RoadmapList";
-import { getRoadmapData, type RoadmapApiData } from "../lib/data";
+import StatusPanel from "../components/ui/StatusPanel";
 
 export default function Roadmap() {
-  const [data, setData] = useState<RoadmapApiData | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    getRoadmapData().then((result) => {
-      if (active) setData(result);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const roadmap = data ?? {
-    summary: {
-      title: "DBMS · Exam readiness",
-      subtitle: "30-day target · 1.5 hours/day · Proficiency level 3",
-      concept_count: 32,
-      study_hours: "18.5 / 30h",
-      updated: "Updated today",
-    },
-    items: [
-      {
-        id: "1",
-        title: "Functional Dependencies",
-        meta: "Core prerequisite",
-        mastery: 48,
-        status: "current",
-        time: "42 min",
-        description:
-          "Strengthen the concept that is currently blocking your normalization path.",
-      },
-      {
-        id: "2",
-        title: "Candidate Keys",
-        meta: "Prerequisite",
-        mastery: 68,
-        status: "upcoming",
-        time: "28 min",
-        description:
-          "Practice identifying minimal superkeys and candidate keys.",
-      },
-      {
-        id: "3",
-        title: "Normalization",
-        meta: "Target concept",
-        mastery: 31,
-        status: "upcoming",
-        time: "55 min",
-        description:
-          "Move from 1NF through BCNF using dependency-driven examples.",
-      },
-      {
-        id: "4",
-        title: "Transactions",
-        meta: "Next module",
-        mastery: 65,
-        status: "upcoming",
-        time: "45 min",
-        description: "ACID properties, schedules, and transaction states.",
-      },
-    ],
-  };
-
   return (
     <AppShell title="Roadmap" eyebrow="ADAPTIVE PATH">
-      <div className="roadmap-summary">
-        <div>
-          <h2>{roadmap.summary.title}</h2>
-          <p>{roadmap.summary.subtitle}</p>
+      <StatusPanel
+        variant="info"
+        title="The adaptive roadmap is not connected yet"
+        message="Recommendation ranking, prerequisite diagnosis and roadmap generation are later milestones. The previous roadmap cards showed invented concepts, mastery percentages and study times, so they have been removed."
+      />
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <span className="eyebrow">NEXT STEP</span>
+            <h3>Assessment evidence comes first</h3>
+          </div>
         </div>
-        <div className="roadmap-summary-stats">
-          <span>
-            <Route size={15} /> {roadmap.summary.concept_count} concepts
-          </span>
-          <span>
-            <Clock3 size={15} /> {roadmap.summary.study_hours}
-          </span>
-          <span>
-            <RefreshCw size={15} /> {roadmap.summary.updated}
-          </span>
-        </div>
-      </div>
-      <div className="adaptive-note">
-        <div className="note-icon">
-          <RefreshCw size={17} />
-        </div>
-        <div>
-          <strong>This roadmap is live.</strong>
-          <span>
-            Every assessment updates mastery and can change what appears next.
-          </span>
-        </div>
-      </div>
-      <RoadmapList items={roadmap.items} />
+        <p className="panel-copy">
+          Your assessment answers already update mastery labels on the server. The
+          roadmap will be built from that evidence once the recommendation API
+          exists.
+        </p>
+        <Link to="/assessment" className="primary-btn">
+          Continue assessment <ArrowRight size={15} />
+        </Link>
+      </section>
     </AppShell>
   );
 }

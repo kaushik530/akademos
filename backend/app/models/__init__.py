@@ -5,6 +5,10 @@ from app.models.progress import ProgressSnapshot, MasteryBreakdown
 from app.models.resource import Resource
 from app.models.assessment import Assessment, AssessmentQuestion, AssessmentResult
 from app.models.learning import LearningSession
+from app.models.user import User
+from app.models.response import Response
+from app.models.bkt import BKTState, BKTTrace
+from app.models.learner_preferences import LearnerPreferences
 
 __all__ = [
     "Student",
@@ -17,4 +21,9 @@ __all__ = [
     "AssessmentQuestion",
     "AssessmentResult",
     "LearningSession",
+    "User",
+    "Response",
+    "BKTState",
+    "BKTTrace",
+    "LearnerPreferences",
 ]

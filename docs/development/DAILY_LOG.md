@@ -1,0 +1,245 @@
+# Akademos Daily Development Log
+
+Append one dated entry per work session. Record only verified facts.
+
+## Template
+
+### YYYY-MM-DD — Day N
+- **Completed:**
+- **Tests/commands run:**
+- **Results:**
+- **Blocked / not done:**
+- **Known issues left open:**
+- **Next session:**
+
+### 2026-12-12 — Day 1
+- **Completed:**
+  - Created clean branch `feat/day01-foundation` from `title` (`2bd0e31`).
+  - Promoted repository agent setup (`AGENTS.md`, `.agents/rules/`, `.agents/skills/`, `docs/`), added root `OVERVIEW.md` and `.gitignore`, updated `docs/architecture/OVERVIEW.md` and `README.md`.
+  - Configured SQLite MVP default in `backend/app/database.py` while preserving pre-existing `title` models, routes, and auth.
+  - Adapted `backend/app/algorithms/bkt.py` with frozen `ASSUMED_BKT_PARAMS` (`L0=0.40`, `T=0.15`, `S=0.10`, `G_MCQ=0.25`, `G_TYPED=0.05`), range validation, and strict posterior-before-transition order; added `backend/app/algorithms/labels.py` with Day 1 thresholds (`no_evidence` for `< 2` answers, `needs_practice` `< 0.30`, `unclear` `0.30..0.70`, `looks_solid` `> 0.70`).
+  - Created canonical 10-KC / 9-edge graph (`backend/content/graph.json`) and loader/validator with stdlib 3-color DFS cycle detection (`backend/app/content/graph.py`).
+  - Authored first 10 questions (`5 REC`, `5 MEMO`; `6` typed, `4` four-option MCQs; `author_checked_pending_peer_review`) in `backend/content/questions/` and loader/validator (`backend/app/content/questions.py`).
+  - Added `backend/tests/{test_app,test_bkt,test_labels,test_graph,test_questions}.py`, including malformed JSON loader fixtures, duplicate option IDs, missing answers, and BKT boundary priors.
+  - Added `pytest` and `httpx` to `backend/requirements.txt`; ignored `frontend/node_modules/` and `frontend/dist/` in `.gitignore`; aligned ADR-0001 with the standard-library DFS decision (no NetworkX).
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -v backend/tests` -> 21 passed, 1 warning in 0.49s.
+  - `cd backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8123` -> application startup complete; `GET /health` returned `200 {"status":"ok","service":"akademos-api"}`.
+  - `cd backend && .venv/bin/python -c "from app.content.graph import load_graph; from app.content.questions import load_questions; ..."` -> loaded 10 KCs / 9 edges and 10 questions (6 typed).
+- **Results:** All Day 1 acceptance criteria passed.
+- **Blocked / not done:** None for Day 1.
+- **Known issues left open:**
+  - `backend/.env` locally retains an earlier PostgreSQL `DATABASE_URL` (ignored by `.gitignore`); the committed default remains SQLite.
+  - Pre-existing `title` branch files (`models/`, `api/`, `services/`, `alembic/`, `frontend/`) remain untouched and untested against SQLite for Day 2+ workflows.
+  - BKT parameters are assumed, not calibrated on real DSA learner data; question review is author-checked pending independent peer review.
+- **Next session:** Proceed to Day 2 requirements when specified.
+
+### 2026-12-13 — Day 2
+- **Completed:**
+  - Verified the Day 1 checkpoint and created `feat/day02-auth-assessment` from commit `4191d4a` (`Complete Day 1 foundation: graph, BKT, labels, questions, tests`). The Day 1 branch was not modified.
+  - Verified PostgreSQL 16.16 on `127.0.0.1:5433` with the non-superuser `akademos_app` role. Created/verified `akademos` (development) and `akademos_test` (tests); confirmed `CREATE TABLE`/`DROP TABLE` in both. No SQLite fallback remains.
+  - Added `backend/app/config.py` for environment-backed settings (`DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES`, fixed HS256 allowlist). Updated `backend/app/database.py` to PostgreSQL-only SQLAlchemy engine/session and startup `init_db()`.
+  - Added `responses`, `bkt_state`, and `bkt_trace` models with FKs, indexes, timezone-aware timestamps, range checks, `(user_id, request_id)` idempotency uniqueness, `(user_id, question_id)` one-answer uniqueness, and one `bkt_trace` per response. Updated `users.created_at` to timezone-aware.
+  - Replaced bcrypt with `pwdlib[argon2]`; kept `/api/auth/signup`, `/api/auth/login`, and `/api/auth/me` compatible with the existing frontend. Added a shared bearer dependency that returns HTTP 401 for missing/invalid/expired tokens and derives the learner only from the token.
+  - Added `GET /api/assessments` with deterministic unseen selection and a public-only serializer (no answer keys, variants, explanations, or misconception metadata). Added `POST /api/assessments/submit` with server-side MCQ/typed grading, primary-KC-only BKT updates using the unchanged Day 1 functions, atomic response/state/trace persistence, and idempotent retries/HTTP 409 conflicts.
+  - Added 10 questions: 5 `ARR` and 5 `STKQ` (2 diagnostic, 1 guided, 2 reassess each; 6 typed). Total validated bank is now 20, with the existing 10 `REC`/`MEMO` items and the 10-KC/9-edge graph unchanged.
+  - Added PostgreSQL integration tests for auth, retrieval/submission, grading, BKT integration, KC isolation, idempotency, persistence across a fresh engine, and transaction rollback on trace failure. Added a safety guard that refuses to run when `TEST_DATABASE_URL` is missing, is not PostgreSQL, or names the development database.
+  - Added `docs/requirements/day-02/`, `docs/testing/day-02-postman.md`, `docs/architecture/adr/ADR-0003-postgres-auth-assessment.md`, and updated architecture/scope/README documentation. Marked the Day 1 SQLite decision as superseded rather than rewriting it.
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -q backend/tests` -> **51 passed, 1 warning**.
+  - Focused content/BKT/graph/label run -> 19 passed.
+  - Live Uvicorn smoke test on `127.0.0.1:8123` (development DB): health 200; signup; duplicate signup 409; login; invalid token 401; GET question; correct submission; identical request-ID retry; duplicate answer 409; then 20/20 questions to completion. Persisted rows before cleanup `(responses=20, bkt_state=4, bkt_trace=20)`; test rows cleaned up afterward.
+  - Database inspection: application role `akademos_app` connected to `akademos`; required tables present; `created_at`/`submitted_at`/`updated_at` are `timestamp with time zone`; post-smoke row counts returned to zero.
+- **Results:** All Day 2 acceptance criteria in `docs/requirements/day-02/acceptance-criteria.md` passed.
+- **Blocked / not done:** None for Day 2.
+- **Known issues left open:**
+  - `backend/.env` was already tracked before Day 2. It has been removed from the Git index (the file remains on disk and is ignored), and tracked `__pycache__` artifacts were also removed from the index. Earlier local values remain in Git history and should be rotated. The local JWT signing secret was rotated after appearing in a development diagnostic output.
+  - Day 2 uses the existing `Base.metadata.create_all` startup mechanism; no new Alembic revision was added. A future deployment milestone should add reviewed migrations.
+  - Pre-existing legacy `title` models/routes/services remain in the app. They were not extended or removed, but they are outside the Day 2 acceptance path.
+  - Concurrent submissions that both initialize the same new KC state can make one request return HTTP 409 and require a retry; normal retries with the same request ID are idempotent.
+  - No inspector/debug view exists for raw BKT probabilities; ordinary learner responses expose labels only.
+  - Question review remains `author_checked_pending_peer_review`; no independent peer reviewer was invented.
+- **Next session:** Day 3 when specified (frontend integration/diagnosis work remains out of Day 2 scope).
+
+### 2026-12-14 — Day 3
+- **Completed:**
+  - Verified the Day 2 checkpoint `c58183a` ("Complete Day 2: PostgreSQL auth and assessment APIs") and confirmed `feat/day03-frontend-integration` is based on it. No duplicate Day 2 commit was needed and no `.env` or `frontend/node_modules` content was staged.
+  - Added `frontend/src/services/session.ts` (single `akademosToken`/`akademosUser` store, legacy `akademosAuthenticated` retired) and rewrote `frontend/src/services/api.ts` as the only HTTP client: one `VITE_API_URL` base, automatic bearer token, typed `ApiError` with FastAPI `detail` extraction, network-failure messaging, and a one-shot 401 handler.
+  - Added `frontend/src/context/AuthContext.tsx` (token verified with `GET /api/auth/me`), `frontend/src/components/auth/ProtectedRoute.tsx`, `frontend/src/components/ui/MasteryLabel.tsx` and `frontend/src/components/ui/StatusPanel.tsx`; wired the provider inside the router in `main.tsx` and guarded authenticated routes in `App.tsx`.
+  - Connected `pages/Login.tsx` to the real signup/login endpoints through the shared client, with in-flight button state, readable 401/409/network errors, removal of the hardcoded `127.0.0.1:8000` URLs, and removal of the fake authenticated flag.
+  - Rebuilt `pages/Assessment.tsx` against `GET /api/assessments` and `POST /api/assessments/submit`: MCQ option IDs and typed answers, kind/primary-KC display, UUID `request_id` per attempt reused on retry (new UUID only for a new attempt/question), single-flight submit guard, server-graded verdict/explanation/mastery label, resync on 409, explicit completion state, and visible loading/error states.
+  - Replaced the mocked onboarding flow with an honest placeholder (no saved-data claim) and removed all mock learner data: deleted `frontend/src/lib/data.ts`, the inline `data ?? {...}` fallbacks and fabricated percentages/counts in Dashboard, Roadmap, Progress, Resources, KnowledgeGraph and Learn; those pages now show a "not connected yet" panel inside the existing shell. Sidebar now shows the authenticated learner and offers logout. The landing-page preview is relabelled "ILLUSTRATIVE PREVIEW / Sample data" instead of claiming a live learner model.
+  - Added `frontend/.env.example` with `VITE_API_URL=http://127.0.0.1:8000`; backend CORS now explicitly allows `http://localhost:5173` and `http://127.0.0.1:5173` (default in `app/main.py`, plus `.env.example` and the local `.env`); no wildcard was introduced.
+  - Added `docs/requirements/day-03/`, `docs/testing/day-03-frontend.md`, and updated the architecture overview and frontend README.
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -q backend/tests` -> **51 passed, 1 warning** (unchanged from Day 2).
+  - `cd frontend && npm run build` -> `tsc -b` + `vite build` succeeded (JS 327.07 kB, CSS 40.47 kB; the previous 865 kB bundle shrank because unused mock-graph/chart code is no longer imported).
+  - `git diff --check` -> no whitespace errors.
+  - Live Uvicorn flow on `127.0.0.1:8000` with a temporary learner: signup 200, duplicate 409, wrong password 401, `/api/auth/me` 200, unauthenticated `GET /api/assessments` 401, question without answer-key fields, correct submit, identical request-ID retry returning the stored result, same request ID with a different answer 409, and 20/20 questions to `{"done": true, "question": null}`. Persisted rows for that learner: responses=20, bkt_state=4, bkt_trace=20; the temporary learner was then deleted (cascade cleaned children). A pre-existing development account was left untouched.
+  - CORS preflight from `Origin: http://127.0.0.1:5173` returned the matching `access-control-allow-origin`.
+  - Headless Chromium session (temporary profile, no repository files, no new dependencies): 37/37 checks passed — signup, onboarding placeholder, typed question, double-click submit producing exactly one POST, server feedback and mastery label, next MCQ question, logout, wrong-password error without redirect, invalid-token 401 redirect without loop, offline error state with no mock question, and recovery via retry.
+- **Results:** All Day 3 acceptance criteria in `docs/requirements/day-03/acceptance-criteria.md` passed.
+- **Blocked / not done:** None for Day 3.
+- **Known issues left open:**
+  - `frontend/node_modules/` and `frontend/dist/` still contain files that were committed long before Day 3; they remain tracked, are not part of this change, and are regenerated build artifacts. Removing them from Git is a separate cleanup.
+  - No frontend unit-test framework exists; Day 3 relies on the TypeScript build, the live API walk, and the browser session.
+  - Dashboard, roadmap, knowledge graph, progress, resources and lessons remain intentionally unconnected until their APIs are built.
+  - Onboarding is a placeholder; goal/schedule persistence is Day 4 work.
+- **Next session:** Day 4 when specified.
+
+### 2026-12-14 — Day 3 security follow-up (legacy router)
+- **Completed:**
+  - Reviewed the pre-existing legacy router (`backend/app/api/routes.py`) and
+    confirmed it authenticated only with a client-supplied `X-Student-ID` header:
+    every route was registered with no security requirement, exposing learner
+    reads (`/api/student`, `/api/dashboard`, `/api/roadmap`, `/api/progress`,
+    `/api/resources`, `/api/learning/{concept_key}`, `/api/knowledge-graph`,
+    `/api/assessment`) and writes (`POST /api/onboarding`,
+    `POST /api/resources/upload`,
+    `POST /api/assessment/{assessment_id}/submit`), plus a state-creating `GET`
+    on `/api/learning/{concept_key}`.
+  - Removed only the legacy router registration (and its import) from
+    `backend/app/main.py`. The legacy router source, models, services, schemas and
+    all ten legacy database tables were preserved; no files or rows were deleted.
+    `init_db()` still registers every model through `import app.models`, so
+    schema creation behaviour is unchanged.
+  - The JWT auth and assessment routers, BKT code, database schemas, frontend and
+    Day 3 scope were not modified.
+  - Recorded the decision and the Day 4 constraint (onboarding must use the
+    authenticated `users` system; do not re-enable the legacy endpoint) in
+    `docs/requirements/day-03/requirements.md`,
+    `docs/requirements/day-03/acceptance-criteria.md` and
+    `docs/architecture/OVERVIEW.md`.
+- **Tests/commands run:**
+  - `GET /openapi.json` now lists only `/api/auth/*`, `/api/assessments*` and
+    `/health`; the legacy paths are absent.
+  - All eleven legacy routes return **404** with a fabricated `X-Student-ID`
+    (`/api/student`, `/api/dashboard`, `/api/roadmap`, `/api/progress`,
+    `/api/resources`, `POST /api/resources/upload`,
+    `/api/learning/{concept_key}`, `/api/knowledge-graph`, `/api/assessment`,
+    `POST /api/assessment/{id}/submit`, `POST /api/onboarding`).
+  - Live Uvicorn re-check: `/health` 200, legacy `/api/dashboard` 404, signup 200,
+    login 200, `/api/auth/me` 200, `GET /api/assessments` 200 with a real
+    question, `POST /api/assessments/submit` 200 with server grading. The
+    temporary learner was deleted afterwards.
+  - `backend/.venv/bin/pytest -q backend/tests` -> **51 passed, 1 warning**.
+  - `cd frontend && npm run build` -> succeeded (JS 327.07 kB, CSS 40.47 kB).
+- **Results:** Legacy unauthenticated surface removed; JWT flow unaffected.
+- **Unexpected route dependencies:**
+  - `GET /api/health` came from the legacy router, so it is now 404; the root
+    `GET /health` remains 200 and no frontend or test code used `/api/health`.
+  - Importing `app.api.routes` previously created `backend/uploads/` at import
+    time. That side effect is gone; the directory and any existing files were
+    left in place.
+- **Known issues left open:**
+  - The legacy tables have no `user_id` ownership column, so an authenticated
+    migration is still required before those features return.
+  - `frontend/node_modules/` and `frontend/dist/` remain tracked build artifacts
+    from before Day 3 (separate cleanup).
+
+### 2026-12-14 — Day 4
+- **Completed:**
+  - Verified `feat/day04-onboarding` is based on the Day 3 checkpoint `eb8693f`
+    and that only tracked `frontend/node_modules/**` build artifacts were dirty
+    before work began.
+  - Added `learner_preferences` (`backend/app/models/learner_preferences.py`):
+    one row per user via `UNIQUE(user_id)`, `ON DELETE CASCADE` FK to `users`,
+    JSONB `additional_goals`/`available_days`, and PostgreSQL checks for subject,
+    goals, proficiency, depth, 10–480 minutes and array shape. Registered the
+    model; no existing table was altered or dropped.
+  - Added onboarding schemas (`app/schemas/onboarding.py`) with strict validation,
+    `extra="forbid"`, duplicate-day rejection, Monday-first canonical day order,
+    primary/additional goal non-duplication, and independent proficiency/depth.
+  - Added `app/services/onboarding_service.py` (get/upsert by authenticated user,
+    unique constraint as race authority) and `app/api/onboarding.py`
+    (`GET`/`PUT /api/onboarding`, both JWT-protected). Mounted the router in
+    `app/main.py`; the legacy router remains unmounted.
+  - Added `backend/tests/test_onboarding.py` (38 tests) and included
+    `learner_preferences` in the test truncate list.
+  - Replaced the onboarding placeholder with the real form
+    (`frontend/src/pages/Onboarding.tsx`), added `/onboarding/complete`
+    (`OnboardingComplete.tsx`), both behind `ProtectedRoute`; added `api.put`,
+    onboarding types and option metadata, and replaced the dead sidebar
+    `/settings` link with **Preferences** → `/onboarding`.
+  - Added Day 4 requirement, acceptance, testing and ADR-0004 documentation.
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -q backend/tests/test_onboarding.py` -> **38 passed**.
+  - `backend/.venv/bin/pytest -q backend/tests` -> **89 passed, 1 warning**.
+  - `cd frontend && npm run build` -> `tsc -b` + `vite build` succeeded
+    (JS 342.09 kB, CSS 43.06 kB).
+  - `git diff --check` -> no whitespace errors.
+  - Live API walkthrough against Uvicorn on `127.0.0.1:8000` and PostgreSQL
+    `akademos`: 401 unauthenticated; create/retrieve/update; two-user isolation;
+    logout/login retrieval; 422 for `user_id`, invalid/duplicate/missing values;
+    OpenAPI exposes JWT-protected GET/PUT.
+  - PostgreSQL inspection confirmed the PK, FK cascade, unique `user_id` and all
+    check constraints. Temporary live learners had `learner_preferences=4`,
+    `bkt_state=0`, `bkt_trace=0`, `responses=0`; users were deleted with zero
+    orphaned preference rows.
+  - Headless Chromium (temporary profile and accounts, no repository files):
+    **73/73 checks passed** — render, validation, duplicate-goal prevention,
+    loading/single-PUT, completion re-fetch, reload, prefill, offline save error
+    and recovery, sidebar Preferences link, logout/login persistence, protected
+    routes, second-learner isolation, no runtime exceptions.
+- **Results:** All Day 4 acceptance criteria in
+  `docs/requirements/day-04/acceptance-criteria.md` passed.
+- **Blocked / not done:** None for Day 4.
+- **Known issues left open:**
+  - No frontend unit-test framework exists; Day 4 used the production build plus
+    a headless-browser session (same as Day 3).
+  - The new table is created by startup `create_all`; no Alembic revision was
+    added (see ADR-0003 and ADR-0004).
+  - `frontend/node_modules/` and `frontend/dist/` remain tracked build artifacts
+    from earlier milestones (separate cleanup).
+  - Preferences are stored but not yet used by diagnosis, pacing or
+    recommendation engines (later milestones).
+- **Next session:** Day 5 when specified.
+
+### 2026-12-14 — Day 4 onboarding redesign
+- **Completed:**
+  - Inspected the implemented Day 4 form, the 20-question bank (primary KCs
+    ARR/REC/STKQ/MEMO only), lesson surfaces (none connected), and the live
+    `learner_preferences` schema/row before proposing the redesign.
+  - Removed primary goal, additional goals and global current proficiency from
+    the active API and UI. The Learning Track / Curriculum Scope
+    (`desired_depth`) now selects Fundamentals (8 foundational KCs) or
+    Interview-ready (all 10 KCs); Advanced is disabled/Coming soon and
+    rejected by the API because no advanced content exists.
+  - Added optional `target_date` (PostgreSQL `DATE`, ISO in API, past dates
+    rejected, omitted/null on PUT clears). Subject is now server-controlled
+    `dsa` and is not accepted in the request body.
+  - Added the idempotent startup migration in `app/migrations.py`: adds
+    `target_date`, drops `NOT NULL` from the three deprecated columns. No
+    Alembic revision, no dropped columns, no recreated records. Verified the
+    application role `akademos_app` owns the table before migrating.
+  - Updated the frontend form and completion page (Learning Track heading,
+    scope copy, coverage-in-progress note, disabled other subjects and
+    Advanced, target-date field with guarantee disclaimer) and rewrote
+    `test_onboarding.py` for the revised contract. ADR-0004, requirements,
+    acceptance criteria, architecture overview and testing docs updated.
+  - BKT, assessment responses, question content and the knowledge graph were
+    not modified.
+- **Tests/commands run:**
+  - `backend/.venv/bin/pytest -q backend/tests/test_onboarding.py` -> **44 passed**.
+  - `backend/.venv/bin/pytest -q backend/tests` -> **95 passed, 1 warning**.
+  - `cd frontend && npm run build` -> succeeded (JS 340.88 kB, CSS 43.52 kB).
+  - Migration on development PostgreSQL as `akademos_app`: run twice
+    (idempotent); existing row id 8 verified UNCHANGED in every field;
+    deprecated columns NULL for new records.
+  - Live API walkthrough: 401 unauthenticated; create/update/clear-date;
+    two-user isolation; 422 for `advanced`, removed fields, `subject`,
+    `user_id`, unknown fields, past dates; logout/login retrieval.
+  - Headless Chromium: **49/49 checks passed**, including removed-field
+    absence, disabled Advanced, past-date validation, single-PUT save,
+    completion values, offline error/recovery, logout/login persistence.
+  - Temporary live/browser learners deleted; zero orphaned preference rows;
+    temporary learners had `bkt_state=0`, `bkt_trace=0`, `responses=0`.
+- **Results:** All redesign acceptance criteria passed.
+- **Blocked / not done:** None.
+- **Known issues left open:**
+  - Only 4 of 10 KCs have questions, so Fundamentals/Interview-ready
+    completion is not yet measurable end-to-end (documented; UI states it).
+  - `target_date` is persisted only; no scheduler consumes it yet.
+  - Deprecated columns remain nullable until a future deliberate cleanup.
+  - `frontend/node_modules/` and `frontend/dist/` remain tracked artifacts.
+- **Next session:** Day 5 when specified.

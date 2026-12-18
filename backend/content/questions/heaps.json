@@ -1,0 +1,61 @@
+[
+  {
+    "id": "HEAP-DIAG-01",
+    "kc": "HEAP",
+    "also": ["ARR"],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A binary min-heap is stored in a 0-based array as [2, 5, 7, 10, 8, 9]. The value 3 is inserted at the end of the array and swaps upward with its parent until the heap-order invariant is restored. What value is stored at index 2 after the insertion?",
+    "options": null,
+    "answer": {
+      "expected": "3",
+      "accepted_variants": ["3"]
+    },
+    "explanation": "Insert 3 at index 6: [2, 5, 7, 10, 8, 9, 3]. Its parent is at index (6 - 1) // 2 = 2, which holds 7. Since 3 < 7, they swap: [2, 5, 3, 10, 8, 9, 7]. The new parent at index (2 - 1) // 2 = 0 holds 2, and 3 > 2, so sifting stops. Index 2 now holds 3.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "HEAP-DIAG-02",
+    "kc": "HEAP",
+    "also": ["DIJK"],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "In Dijkstra's algorithm, which frontier operation does a binary min-heap primarily support?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Extracting the most recently added vertex first (LIFO)",
+        "misconception": "confuses_a_min_heap_frontier_with_stack_order"
+      },
+      {
+        "id": "b",
+        "text": "Extracting the unsettled vertex with the smallest tentative distance",
+        "misconception": null
+      },
+      {
+        "id": "c",
+        "text": "Extracting vertices in the order they were first discovered (FIFO)",
+        "misconception": "confuses_a_priority_queue_with_fifo_queue_order"
+      },
+      {
+        "id": "d",
+        "text": "Extracting the unsettled vertex with the largest tentative distance",
+        "misconception": "confuses_a_min_heap_with_max_heap_extraction"
+      }
+    ],
+    "answer": {
+      "expected": "b",
+      "accepted_variants": []
+    },
+    "explanation": "Dijkstra repeatedly needs the unsettled vertex whose tentative distance is smallest. A binary min-heap keeps the minimum at the root and supports extract-min and decrease-key/insert updates in logarithmic time, unlike a stack or FIFO queue.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]

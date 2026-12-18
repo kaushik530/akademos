@@ -1,0 +1,24 @@
+# Python / Backend
+backend/.venv/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.db
+*.sqlite
+*.sqlite3
+backend/.env
+.env
+backend/uploads/
+uploads/
+
+# Frontend build artifacts
+frontend/node_modules/
+frontend/dist/
+
+# OS / Editor
+.DS_Store
+*.swp
+*.swo

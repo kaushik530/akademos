@@ -1,0 +1,61 @@
+[
+  {
+    "id": "DIJK-DIAG-01",
+    "kc": "DIJK",
+    "also": ["GRAPH"],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "A directed weighted graph has edges S -> A (weight 2), S -> B (weight 5), A -> B (weight 1), A -> T (weight 10), and B -> T (weight 3). All weights are non-negative. What is the shortest-path distance from S to T?",
+    "options": null,
+    "answer": {
+      "expected": "6",
+      "accepted_variants": ["6"]
+    },
+    "explanation": "Start with dist[S] = 0. Relaxing S gives dist[A] = 2 and dist[B] = 5. Extracting A (distance 2) relaxes B to min(5, 2 + 1) = 3 and T to 12. Extracting B (distance 3) relaxes T to min(12, 3 + 3) = 6. Extracting T finalizes the shortest distance 6 along S -> A -> B -> T.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "DIJK-DIAG-02",
+    "kc": "DIJK",
+    "also": [],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "Why does Dijkstra's algorithm require all edge weights to be non-negative?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Because negative weights make every graph effectively undirected",
+        "misconception": "confuses_negative_weights_with_edge_direction"
+      },
+      {
+        "id": "b",
+        "text": "Because an adjacency list cannot store negative integers",
+        "misconception": "confuses_a_weight_constraint_with_storage_format"
+      },
+      {
+        "id": "c",
+        "text": "Because once a vertex is extracted with its tentative distance, a later path through negative edges could still improve it",
+        "misconception": null
+      },
+      {
+        "id": "d",
+        "text": "Because BFS layer order would otherwise be reversed",
+        "misconception": "confuses_dijkstra_with_plain_bfs_layer_order"
+      }
+    ],
+    "answer": {
+      "expected": "c",
+      "accepted_variants": []
+    },
+    "explanation": "Dijkstra finalizes a vertex's distance when it is extracted from the frontier, relying on the fact that extending a path by non-negative edges cannot make it shorter. With negative edges, an unfinalized vertex could still reach an already-finalized vertex and reduce its distance, breaking the greedy invariant.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]

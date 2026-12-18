@@ -1,0 +1,168 @@
+{
+  "kcs": [
+    {
+      "id": "ARR",
+      "name": "Arrays",
+      "area": "Linear Data Structures",
+      "difficulty": 1,
+      "difficulty_basis": "author_estimate",
+      "minutes": 25,
+      "objective": "Index contiguous sequences safely, compute bounds, and iterate over fixed-size tables."
+    },
+    {
+      "id": "BIGO",
+      "name": "Big-O / Time Complexity",
+      "area": "Algorithm Analysis",
+      "difficulty": 1,
+      "difficulty_basis": "author_estimate",
+      "minutes": 30,
+      "objective": "Determine asymptotic time and space complexity from loops, recurrence size, and state counts."
+    },
+    {
+      "id": "REC",
+      "name": "Recursion",
+      "area": "Control Flow & Problem Decomposition",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Formulate base cases, recursive transitions, and call-stack execution traces without infinite recursion."
+    },
+    {
+      "id": "STKQ",
+      "name": "Stack and Queue",
+      "area": "Linear Data Structures",
+      "difficulty": 1,
+      "difficulty_basis": "author_estimate",
+      "minutes": 25,
+      "objective": "Select LIFO or FIFO buffering and trace push/pop or enqueue/dequeue operations."
+    },
+    {
+      "id": "TREE",
+      "name": "Trees",
+      "area": "Hierarchical Data Structures",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 40,
+      "objective": "Traverse binary and general trees recursively and reason about height and subtree properties."
+    },
+    {
+      "id": "HEAP",
+      "name": "Heaps",
+      "area": "Priority Data Structures",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Maintain heap-order invariants in an array-backed complete tree for extract-min and push operations."
+    },
+    {
+      "id": "GRAPH",
+      "name": "Graphs / BFS and DFS",
+      "area": "Graph Algorithms",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 45,
+      "objective": "Represent graphs with adjacency lists and execute BFS/DFS traversals with visited tracking."
+    },
+    {
+      "id": "MEMO",
+      "name": "Memoization",
+      "area": "Dynamic Programming Foundations",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Identify overlapping recursive subproblems and cache results keyed by changing state parameters."
+    },
+    {
+      "id": "DP",
+      "name": "Dynamic Programming (coin change target)",
+      "area": "Dynamic Programming",
+      "difficulty": 3,
+      "difficulty_basis": "author_estimate",
+      "minutes": 50,
+      "objective": "Define DP states, recurrence transitions, and base cases to solve optimization problems such as coin change."
+    },
+    {
+      "id": "DIJK",
+      "name": "Dijkstra's Algorithm",
+      "area": "Graph Algorithms",
+      "difficulty": 3,
+      "difficulty_basis": "author_estimate",
+      "minutes": 45,
+      "objective": "Compute single-source shortest paths on non-negative weighted graphs using priority-queue edge relaxation."
+    }
+  ],
+  "edges": [
+    {
+      "from": "REC",
+      "to": "TREE",
+      "type": "hard",
+      "rationale": "Standard tree traversals and structural queries rely on recursive subtree decomposition.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "REC",
+      "to": "MEMO",
+      "type": "hard",
+      "rationale": "Top-down memoization wraps an existing recursive formulation with a subproblem cache.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "MEMO",
+      "to": "DP",
+      "type": "hard",
+      "rationale": "Memoizing overlapping subproblems bridges recursive search and DP state transitions.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "ARR",
+      "to": "DP",
+      "type": "hard",
+      "rationale": "DP tables index and update subproblem values stored in 1D or 2D arrays.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "ARR",
+      "to": "HEAP",
+      "type": "hard",
+      "rationale": "Binary heaps store parent-child relationships using array index arithmetic.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "STKQ",
+      "to": "GRAPH",
+      "type": "hard",
+      "rationale": "BFS uses a queue frontier and iterative DFS uses an explicit stack.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "GRAPH",
+      "to": "DIJK",
+      "type": "hard",
+      "rationale": "Dijkstra's algorithm extends graph traversal over adjacency lists with edge relaxation.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "HEAP",
+      "to": "DIJK",
+      "type": "hard",
+      "rationale": "Efficient Dijkstra implementations extract the minimum-distance frontier vertex using a min-heap.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "TREE",
+      "to": "HEAP",
+      "type": "soft",
+      "rationale": "Conceptual familiarity with complete binary trees supports reasoning about heap structure.",
+      "source": "authors",
+      "review": "pending_external_review"
+    }
+  ]
+}

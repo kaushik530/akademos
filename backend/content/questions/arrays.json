@@ -1,0 +1,139 @@
+[
+  {
+    "id": "ARR-DIAG-01",
+    "kc": "ARR",
+    "also": ["BIGO"],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "After one pass of selection sort on [4, 1, 7, 3] (find the minimum and swap it into index 0), what value is stored at index 3?",
+    "options": null,
+    "answer": {
+      "expected": "3",
+      "accepted_variants": ["3"]
+    },
+    "explanation": "The minimum of [4, 1, 7, 3] is 1 at index 1. Swapping it with index 0 gives [1, 4, 7, 3], so index 3 still holds 3.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "ARR-DIAG-02",
+    "kc": "ARR",
+    "also": ["BIGO"],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "What is the worst-case time complexity of reading arr[i] from a Python list (a dynamic array) by index?",
+    "options": [
+      {
+        "id": "a",
+        "text": "O(1)",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "O(n)",
+        "misconception": "confuses_index_access_with_linear_search"
+      },
+      {
+        "id": "c",
+        "text": "O(log n)",
+        "misconception": "confuses_array_indexing_with_binary_search"
+      },
+      {
+        "id": "d",
+        "text": "O(n log n)",
+        "misconception": "confuses_index_access_with_comparison_sorting"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Dynamic arrays store elements contiguously, so the address of index i is computed directly. Reading one element by index takes constant time, O(1).",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "ARR-GUID-01",
+    "kc": "ARR",
+    "also": ["BIGO"],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Binary search runs on the sorted array [2, 4, 6, 8, 10, 12, 14] using 0-based indices and mid = low + (high - low) // 2. When searching for 10, what is the new low index after the first comparison?",
+    "options": null,
+    "answer": {
+      "expected": "4",
+      "accepted_variants": ["4"]
+    },
+    "explanation": "Worked trace: low = 0 and high = 6, so mid = 0 + (6 - 0) // 2 = 3. arr[3] = 8. Because 10 > 8, the target must be to the right, so low becomes mid + 1 = 4.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "ARR-REAS-01",
+    "kc": "ARR",
+    "also": [],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "Given arr = [5, 2, 9, 1, 6], a running-maximum scan starts with best = arr[0] and updates best = max(best, arr[i]) from left to right. What is best after processing the first three elements (indices 0, 1, and 2)?",
+    "options": null,
+    "answer": {
+      "expected": "9",
+      "accepted_variants": ["9"]
+    },
+    "explanation": "best starts at 5. Comparing index 1 gives max(5, 2) = 5. Comparing index 2 gives max(5, 9) = 9. After three elements, best is 9.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "ARR-REAS-02",
+    "kc": "ARR",
+    "also": [],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "In the standard two-pointer in-place array reversal (left = 0, right = len(arr) - 1), which loop condition correctly stops after every pair has been swapped?",
+    "options": [
+      {
+        "id": "a",
+        "text": "while left < right",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "while left <= right",
+        "misconception": "swaps_the_middle_element_with_itself_and_misreads_the_stopping_condition"
+      },
+      {
+        "id": "c",
+        "text": "while left != right",
+        "misconception": "keeps_looping_after_the_pointers_cross_on_even_length_arrays"
+      },
+      {
+        "id": "d",
+        "text": "while left > right",
+        "misconception": "uses_a_reversed_comparison_so_the_loop_never_starts"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Each iteration swaps arr[left] with arr[right] and moves both pointers inward. Once left reaches or passes right, every pair has been handled, so the loop must stop; for an odd-length array left == right would swap the middle element with itself, which is harmless but unnecessary.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]

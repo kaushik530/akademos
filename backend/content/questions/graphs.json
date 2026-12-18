@@ -1,0 +1,61 @@
+[
+  {
+    "id": "GRAPH-DIAG-01",
+    "kc": "GRAPH",
+    "also": ["STKQ"],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "For the undirected graph with adjacency list A: [B, C], B: [A, D], C: [A, E], D: [B, F], E: [C, F], F: [D, E], BFS starts at A and marks each vertex visited when it is first enqueued. What is the BFS distance (number of edges on the shortest path) from A to F?",
+    "options": null,
+    "answer": {
+      "expected": "3",
+      "accepted_variants": ["3"]
+    },
+    "explanation": "BFS explores by layers: A is at distance 0; its neighbors B and C are at distance 1; their unvisited neighbors D and E are at distance 2; D and E enqueue F at distance 3. The paths A -> B -> D -> F and A -> C -> E -> F each use 3 edges.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "GRAPH-DIAG-02",
+    "kc": "GRAPH",
+    "also": ["STKQ"],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "When performing BFS over a graph stored as adjacency lists, why is a visited set required?",
+    "options": [
+      {
+        "id": "a",
+        "text": "It stores the shortest-path distance from the start to every vertex",
+        "misconception": "confuses_visited_tracking_with_a_distance_table"
+      },
+      {
+        "id": "b",
+        "text": "It is only needed to sort each vertex's neighbors in increasing order",
+        "misconception": "confuses_visited_tracking_with_neighbor_sorting"
+      },
+      {
+        "id": "c",
+        "text": "It is only needed for directed graphs because undirected graphs have no cycles",
+        "misconception": "misunderstands_undirected_graphs_and_cycle_handling"
+      },
+      {
+        "id": "d",
+        "text": "Without it, shared neighbors or cycles would cause vertices to be enqueued repeatedly, so the traversal might not terminate",
+        "misconception": null
+      }
+    ],
+    "answer": {
+      "expected": "d",
+      "accepted_variants": []
+    },
+    "explanation": "In an undirected or cyclic graph, a vertex can be reached from several neighbors. A visited set ensures each vertex is enqueued at most once, preventing an infinite loop and keeping traversal linear in vertices plus edges. Distances are stored in a separate structure.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]
