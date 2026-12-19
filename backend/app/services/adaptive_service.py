@@ -16,6 +16,71 @@ from app.models.resource import Resource
 from app.models.roadmap import RoadmapItem
 from app.models.student import Student
 
+DSA_SUBJECTS = frozenset(
+    {
+        "dsa",
+        "data structures and algorithms",
+        "data structures & algorithms",
+    }
+)
+
+
+def _is_dsa_subject(student: Student) -> bool:
+    return (student.subject or "").strip().lower() in DSA_SUBJECTS
+
+
+def _canonical_curriculum_concepts(db: Session, student: Student) -> list[Concept]:
+    """Load the Day 9 canonical DSA curriculum for the learner's target scope.
+
+    Legacy ``Student`` rows carry no saved onboarding track, so the learner's
+    goal text selects Interview Ready when it mentions interviews; otherwise
+    Fundamentals is used. Canonical rows are returned directly (not copied per
+    learner) so there is a single curriculum source of truth.
+    """
+    from app.curriculum.curriculum_seed import ensure_curriculum_seeded
+
+    ensure_curriculum_seeded(db)
+    goal = (student.goal or "").lower()
+    scope = "interview_ready" if "interview" in goal else "fundamentals"
+    rows = (
+        db.query(Concept)
+        .filter(Concept.is_canonical.is_(True))
+        .order_by(Concept.order_index)
+        .all()
+    )
+    return [row for row in rows if scope in (row.scopes or [])]
+
+
+def _student_concepts(db: Session, student: Student) -> list[Concept]:
+    """Learner-scoped legacy concepts, or canonical DSA rows as a read-only fallback."""
+    concepts = (
+        db.query(Concept)
+        .filter(Concept.student_id == student.id)
+        .order_by(Concept.order_index, Concept.created_at)
+        .all()
+    )
+    if concepts:
+        return concepts
+    if _is_dsa_subject(student):
+        return _canonical_curriculum_concepts(db, student)
+    return []
+
+
+def _prerequisites_for(
+    concept: Concept, canonical_by_key: dict[str, Concept]
+) -> list[Concept]:
+    """Hard prerequisites: legacy join table or canonical curriculum edges."""
+    if concept.is_canonical:
+        from app.curriculum.curriculum_validator import load_curriculum
+
+        catalog = load_curriculum()
+        return [
+            canonical_by_key[key]
+            for key in catalog.hard_prerequisites_of(concept.concept_key)
+            if key in canonical_by_key
+        ]
+    return list(concept.prerequisites)
+
 
 def slug(value: str) -> str:
     value = re.sub(r"[^a-zA-Z0-9]+", "-", value.lower()).strip("-")
@@ -55,10 +120,18 @@ def extract_topics(text: str, limit: int = 24) -> list[tuple[str, str]]:
 
 
 def build_concepts(db: Session, student: Student, resource_text: str | None = None) -> list[Concept]:
+    """Return the learner's concept map.
+
+    For DSA learners without uploaded material, the Day 9 canonical curriculum
+    replaces the former generic five-stage placeholder scaffold. Concepts are
+    never artificially chained so each becomes the next concept's sole
+    prerequisite; canonical rows carry explicit curriculum prerequisite edges.
+    """
     topics = extract_topics(resource_text or "")
+    if not topics and _is_dsa_subject(student):
+        return _canonical_curriculum_concepts(db, student)
     if not topics:
-        # This is a real generated starter map, not seeded learner data. It gives the learner
-        # an editable scaffold when they choose not to provide material.
+        # Non-DSA legacy fallback scaffold (the DSA fallback is canonical).
         base = [
             (f"{student.subject} foundations", f"Core terminology, principles, and mental models for {student.subject}."),
             (f"{student.subject} core concepts", f"The central concepts required for {student.goal or 'practical competence'} in {student.subject}."),
@@ -69,12 +142,15 @@ def build_concepts(db: Session, student: Student, resource_text: str | None = No
         topics = base
 
     concepts: list[Concept] = []
-    previous: Concept | None = None
     cols = 3
     for index, (name, description) in enumerate(topics):
         key = slug(name)
         concept = db.query(Concept).filter(Concept.student_id == student.id, Concept.concept_key == key).first()
         if not concept:
+            # A learner topic that matches a canonical key must not collide with
+            # the canonical catalog row, so namespace legacy learner scaffolds.
+            if db.query(Concept).filter(Concept.concept_key == key).first() is not None:
+                key = f"learner-{student.id.hex[:8]}-{key}"
             concept = Concept(
                 concept_key=key,
                 student_id=student.id,
@@ -90,51 +166,58 @@ def build_concepts(db: Session, student: Student, resource_text: str | None = No
             db.flush()
         elif not concept.description:
             concept.description = description
-        if previous and previous not in concept.prerequisites:
-            concept.prerequisites.append(previous)
         concepts.append(concept)
-        previous = concept
     db.commit()
     return concepts
 
 
 def recompute_roadmap(db: Session, student: Student) -> list[RoadmapItem]:
-    concepts = db.query(Concept).filter(Concept.student_id == student.id).all()
+    concepts = _student_concepts(db, student)
+    canonical_by_key = {c.concept_key: c for c in concepts if c.is_canonical}
+    prereqs_by_id = {
+        c.id: _prerequisites_for(c, canonical_by_key) for c in concepts
+    }
     existing = {item.concept_id: item for item in db.query(RoadmapItem).filter(RoadmapItem.student_id == student.id).all()}
 
     def priority(c: Concept) -> float:
         gap = 100 - c.mastery
-        prereq_gap = sum(max(0, 70 - p.mastery) for p in c.prerequisites)
+        prereq_gap = sum(max(0, 70 - p.mastery) for p in prereqs_by_id.get(c.id, []))
         goal_bonus = 20 if student.goal and ("exam" in student.goal.lower() or "interview" in student.goal.lower()) and c.difficulty < 0.8 else 0
         return gap + prereq_gap * 0.7 + goal_bonus + c.difficulty * 10
 
     ranked = sorted(concepts, key=priority, reverse=True)
-    # Only concepts whose prerequisites are sufficiently learned are actionable.
-    ordered: list[Concept] = []
-    for concept in ranked:
-        if all(p.mastery >= 60 for p in concept.prerequisites) or not concept.prerequisites:
-            ordered.append(concept)
-    for concept in ranked:
-        if concept not in ordered:
-            ordered.append(concept)
+
+    if concepts and concepts[0].is_canonical:
+        # Canonical rows have no legacy mastery field; keep curriculum order.
+        ordered = sorted(concepts, key=lambda c: c.order_index if c.order_index is not None else 0)
+    else:
+        # Only concepts whose prerequisites are sufficiently learned are actionable.
+        ordered = []
+        for concept in ranked:
+            if all(p.mastery >= 60 for p in prereqs_by_id.get(concept.id, [])) or not prereqs_by_id.get(concept.id):
+                ordered.append(concept)
+        for concept in ranked:
+            if concept not in ordered:
+                ordered.append(concept)
 
     keep_ids = set()
     for index, concept in enumerate(ordered):
         keep_ids.add(concept.id)
-        blocked = any(p.mastery < 60 for p in concept.prerequisites)
+        prereqs = prereqs_by_id.get(concept.id, [])
+        blocked = any(p.mastery < 60 for p in prereqs)
         if concept.mastery >= 80:
             status = "done"
         elif index == 0 and not blocked:
             status = "current"
         else:
             status = "upcoming"
-        minutes = max(15, round((0.75 + concept.difficulty) * 35))
+        minutes = concept.estimated_minutes or max(15, round((0.75 + (concept.difficulty or 0.5)) * 35))
         item = existing.get(concept.id)
         if not item:
             item = RoadmapItem(student_id=student.id, concept_id=concept.id)
             db.add(item)
         item.title = concept.name
-        item.meta = "Knowledge gap" if concept.mastery < 45 else ("Prerequisite" if concept.prerequisites else "Foundation")
+        item.meta = "Knowledge gap" if concept.mastery < 45 else ("Prerequisite" if prereqs else "Foundation")
         item.mastery = concept.mastery
         item.status = status
         item.time = f"{minutes} min"
@@ -149,7 +232,7 @@ def recompute_roadmap(db: Session, student: Student) -> list[RoadmapItem]:
 
 
 def update_student_progress(db: Session, student: Student) -> None:
-    concepts = db.query(Concept).filter(Concept.student_id == student.id).all()
+    concepts = _student_concepts(db, student)
     student.total_concepts = len(concepts)
     student.concepts_mastered = sum(c.mastery >= 80 for c in concepts)
     student.overall_mastery = round(sum(c.mastery for c in concepts) / len(concepts), 1) if concepts else 0
@@ -174,7 +257,7 @@ def create_diagnostic(db: Session, student: Student) -> Assessment:
     existing = db.query(Assessment).filter(Assessment.student_id == student.id, Assessment.status == "pending").first()
     if existing:
         return existing
-    concepts = db.query(Concept).filter(Concept.student_id == student.id).all()
+    concepts = _student_concepts(db, student)
     questions = []
     for index, concept in enumerate(concepts[: min(8, len(concepts))]):
         description = concept.description or f"the core idea behind {concept.name}"
@@ -199,14 +282,27 @@ def submit_assessment(db: Session, assessment: Assessment, answers: list[int]) -
     questions = sorted(assessment.questions, key=lambda q: q.order_index)
     correct = 0
     touched: list[Concept] = []
-    concepts = db.query(Concept).filter(Concept.student_id == assessment.student_id).all()
+    concepts = (
+        db.query(Concept)
+        .filter(
+            Concept.student_id == assessment.student_id,
+            Concept.is_canonical.is_(False),
+        )
+        .order_by(Concept.order_index, Concept.created_at)
+        .all()
+    )
+    canonical_by_key = {
+        c.concept_key: c
+        for c in db.query(Concept).filter(Concept.is_canonical.is_(True)).all()
+    }
     for i, question in enumerate(questions):
         is_correct = i < len(answers) and answers[i] == question.answer_index
         correct += int(is_correct)
         if i < len(concepts):
             concept = concepts[i]
             concept.mastery = round(update_mastery(concept.mastery / 100, is_correct) * 100, 1)
-            concept.status = status_for_mastery(concept.mastery, any(p.mastery < 45 for p in concept.prerequisites))
+            prereqs = _prerequisites_for(concept, canonical_by_key)
+            concept.status = status_for_mastery(concept.mastery, any(p.mastery < 45 for p in prereqs))
             touched.append(concept)
     score = round((correct / len(questions)) * 100) if questions else 0
     assessment.status = "completed"

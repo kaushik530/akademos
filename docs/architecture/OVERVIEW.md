@@ -1,16 +1,18 @@
 # Akademos — Architecture Overview (Current MVP)
 
 ## Logical components
-- **Frontend:** React + TypeScript + Vite application (`frontend/`). Day 3 wires
-  it to the Day 2 auth and assessment APIs through a single `fetch` client; Day 4
-  adds the authenticated onboarding form and completion view. Pages whose APIs
-  belong to later milestones show an explicit "not connected yet" state instead
-  of mock data.
+- **Frontend:** React + TypeScript + Vite application (`frontend/`). Day 3 wired
+  it to the auth and assessment APIs through a single `fetch` client; Day 4 adds
+  authenticated onboarding; Day 9 connects Dashboard, Roadmap, Knowledge Graph
+  (React Flow), Learn and Progress to the curriculum APIs through TanStack Query.
+  There is no mock learner data or hardcoded curriculum in the frontend.
 - **API/backend:** Python + FastAPI (`backend/app/main.py`).
-- **Persistence:** SQLAlchemy + **PostgreSQL 16** via Psycopg 3 (`backend/app/database.py`, configured by `DATABASE_URL`). Day 2 supersedes the Day 1 SQLite default; SQLite is rejected at configuration time.
-- **Content:** version-controlled JSON under `backend/content/` (`graph.json`, `questions/{recursion,memoization,arrays,stack_queue,dynamic_programming,dijkstra,graphs,heaps}.json`), loaded and validated by `backend/app/content/` (`graph.py`, `questions.py`).
-- **Graph validation:** Standard-library DFS directed-cycle detection inside `backend/app/content/graph.py` (NetworkX is not required and was not added as a dependency).
-- **Learner model:** pure BKT functions (`backend/app/algorithms/bkt.py`) and explicit plain-language labels (`backend/app/algorithms/labels.py`). Persisted evidence lives in `bkt_state` and `bkt_trace`.
+- **Persistence:** SQLAlchemy + **PostgreSQL 16** via Psycopg 3 (`backend/app/database.py`, configured by `DATABASE_URL`). Day 2 supersedes the Day 1 SQLite default; SQLite is rejected at configuration time. Day 9 adds canonical curriculum tables and additive `concepts` metadata columns (startup helper + Alembic revision `20261218_day09_curriculum`).
+- **Content:** Legacy Day 1–8 version-controlled JSON under `backend/content/` (`graph.json` with 10 KCs / 9 edges and 28 questions across 8 KCs), loaded and validated by `backend/app/content/`. Day 9 canonical curriculum lives in `backend/app/curriculum/dsa_curriculum.py` and `dsa_prerequisites.py` (13 modules / 31 topics / 56 subtopics / 61 KCs / 99 edges), validated, exported to `docs/curriculum/dsa_curriculum.json`, and seeded into PostgreSQL.
+- **Graph validation:** Standard-library DFS cycle detection for the legacy graph (`backend/app/content/graph.py`); pure graph utilities `bfs`, deterministic `top_kahn_order` and `find_cycle` in `backend/app/algorithms/graph.py` validate the Day 9 curriculum DAG (NetworkX was not added).
+- **Learner model:** pure BKT functions (`backend/app/algorithms/bkt.py`) and explicit plain-language labels (`backend/app/algorithms/labels.py`). Persisted evidence lives in `bkt_state` and `bkt_trace`; Day 9 adds no second mastery system and changes no BKT parameters.
+- **Curriculum-aware adaptive engine (Day 9):** pure `backend/app/curriculum/adaptive.py` + `backend/app/services/curriculum_service.py`. Eligibility is gated by hard prerequisites only; weak/in-progress/untouched priority tiers; progress is read-only and derives labels from `bkt_state` only.
+- **Curriculum APIs (Day 9):** six JWT-protected endpoints under `/api/curriculum` (`backend/app/api/curriculum.py`, schemas in `backend/app/schemas/curriculum.py`). Catalog endpoints are identical for every learner and independent of progress; `/progress` combines catalog with the authenticated learner's existing BKT evidence.
 - **Authentication:** Argon2 password hashing via `pwdlib[argon2]` and signed HS256 JWT access tokens via PyJWT (`backend/app/services/auth_service.py`, `backend/app/api/auth.py`).
 - **Assessment APIs:** authenticated next-question retrieval and server-side answer submission (`backend/app/api/assessments.py`, `backend/app/services/assessment_service.py`).
 - **Onboarding API:** authenticated retrieval and upsert of self-reported learner preferences (`backend/app/api/onboarding.py`, `backend/app/services/onboarding_service.py`). Preferences are separate from BKT evidence.
@@ -31,6 +33,12 @@
 | Responses model | `backend/app/models/response.py` |
 | BKT state & trace models | `backend/app/models/bkt.py` |
 | Learner preferences model | `backend/app/models/learner_preferences.py` |
+| Day 9 canonical curriculum catalog / edges | `backend/app/curriculum/dsa_curriculum.py`, `dsa_prerequisites.py` |
+| Day 9 validator / seed / adaptive engine | `backend/app/curriculum/curriculum_validator.py`, `curriculum_seed.py`, `adaptive.py` |
+| Day 9 curriculum models / startup migration / Alembic revision | `backend/app/models/curriculum.py`, `app/models/concept.py`, `app/migrations.py`, `backend/alembic/versions/20261218_day09_curriculum.py` |
+| Day 9 curriculum APIs / service / schemas | `backend/app/api/curriculum.py`, `app/services/curriculum_service.py`, `app/schemas/curriculum.py` |
+| Day 9 frontend curriculum client / pages | `frontend/src/services/curriculum.ts`, `lib/curriculum.ts`, `pages/{Dashboard,Roadmap,KnowledgeGraphPage,Learn,Progress}.tsx` |
+| Day 9 curriculum documentation | `docs/curriculum/` (syllabus, JSON catalog, mapping, graph, DB, API, adaptive, report) |
 | Authentication router & bearer dependency | `backend/app/api/auth.py` |
 | Assessment router | `backend/app/api/assessments.py` |
 | Assessment grading, selection, BKT transaction | `backend/app/services/assessment_service.py` |
@@ -60,6 +68,9 @@
 | `bkt_state` | One current state per learner/KC | unique `(user_id, kc_id)`; probability/count checks; FK to `users` |
 | `bkt_trace` | One immutable evidence record per response | unique `response_id`; FK to `responses` and `users`; prior/updated probability, label, parameter version |
 | `learner_preferences` | One self-reported onboarding record per learner | unique `user_id`; FK to `users` with cascade; JSONB day list; canonical-value, 10–480 minute and array checks; nullable `target_date DATE`; deprecated goal/proficiency columns preserved nullable |
+| `concepts` (Day 9 extension) | Canonical KC rows (`is_canonical=true`) and preserved legacy learner rows | additive nullable columns: `module_key`, `topic_key`, `subtopic_key`, `domain`, `objectives`, `estimated_minutes`, `fundamentals_depth`, `interview_ready_depth`, `scopes`, `order_index`; `is_canonical` not null default false; curriculum/order indexes |
+| `curriculum_modules`, `curriculum_topics`, `curriculum_subtopics` | Canonical module → topic → subtopic hierarchy | unique slug keys; ordered; topic→module and subtopic→topic FKs with cascade |
+| `curriculum_prerequisites` | Canonical typed prerequisite edges | unique `(from_concept_key, to_concept_key)`, no-self and `edge_type IN ('hard','soft')` checks; rationale required |
 
 All learner-owned rows cascade on user deletion. Probability and answer-count checks
 are enforced in PostgreSQL. Raw probabilities are internal evidence and are not
@@ -152,9 +163,11 @@ future engine can genuinely use:
    bearer token; request bodies containing `user_id`, `subject`, removed fields
    or unknown fields are rejected with 422.
 2. `learner_preferences` stores the server-controlled subject `dsa`, the
-   curriculum scope (`desired_depth`: `fundamentals` = 8 foundational KCs,
-   `interview_ready` = all 10 KCs), 10–480 daily minutes, canonical available
-   days and an optional nullable `target_date DATE`. The unique `user_id`
+   curriculum scope (`desired_depth`: `fundamentals` or `interview_ready`),
+   10–480 daily minutes, canonical available days and an optional nullable
+   `target_date DATE`. (At Day 4 the docs described 8 vs 10 KCs; Day 9
+   supersedes this with 57 vs 61 KCs across the shared 13-module curriculum.)
+   The unique `user_id`
    constraint enforces one record per learner. The original goal/proficiency
    columns are deprecated, nullable and preserved; the active API neither
    reads nor writes them. An idempotent startup helper
@@ -206,14 +219,19 @@ single correct or conflicting unclear evidence now return
 confirmed/suspected evidence triggers investigation. No diagnosis snapshots are
 stored. See `docs/requirements/day-07/` for the contract and test results.
 
+## Day 9 curriculum architecture boundary
+
+Day 9 implements a complete, persistent, machine-readable DSA curriculum and wires it through the backend and frontend without changing BKT or the legacy assessment/diagnosis content:
+
+1. **Canonical catalog.** `app/curriculum/dsa_curriculum.py` defines 13 modules in required order, 31 topics, 56 subtopics and 61 KCs with stable keys, descriptions, objectives, difficulty, estimated minutes, scope membership and separate Fundamentals/Interview Ready target depths on the five-level proficiency framework (L1 Recognise … L5 Optimise). `app/curriculum/dsa_prerequisites.py` defines 99 rationaled edges (77 hard, 22 soft), preserving the 9 legacy edges verbatim and the 10 legacy KCs (8 REUSE, 2 EXPAND, 51 ADD).
+2. **Validation.** `curriculum_validator.py` enforces structure, key/format rules, objective uniqueness, scope/depth rules, legacy mapping consistency, edge validity and acyclicity using `top_kahn_order`/`find_cycle`. Catalog declaration order is validated as a topological order.
+3. **Persistence and seeding.** Four `curriculum_*` tables plus additive `concepts` metadata columns are created by `create_all`/startup helper `app/migrations.py` and mirrored by reversible Alembic revision `20261218_day09_curriculum`. `curriculum_seed.py` upserts idempotently, preserves row IDs, adopts matching legacy Concept rows in place without resetting mastery/status/IDs, and never touches learner tables. Service loads re-validate persisted rows.
+4. **APIs.** `GET /api/curriculum`, `/modules`, `/modules/{module_id}`, `/concepts/{concept_key}`, `/graph` and `/progress` are JWT-protected. Catalog endpoints are learner-independent; `/progress` resolves scope as query → saved `desired_depth` → default `interview_ready` and returns only qualitative labels/statuses/evidence counts (never raw probabilities).
+5. **Adaptive engine.** Eligibility requires every hard prerequisite to be mastered; soft edges are informational. Next selection prioritises eligible weak KCs, then eligible in-progress KCs (lower internal `p_known` first), then untouched eligible KCs by number of in-scope hard dependents unlocked then curriculum order. Progress is computed live from `bkt_state`, so assessment submissions regenerate the next concept and locks on the next request. All-mastered learners get `next_concept: null`. No mastery is auto-marked.
+6. **Legacy service integration.** `app/services/adaptive_service.py` uses canonical DSA rows for DSA learners without uploaded resources instead of the former generic five-stage scaffold, resolves canonical hard prerequisites in roadmap computation, and never writes mastery to canonical rows (`submit_assessment` filters `is_canonical=false`). Non-DSA and uploaded-resource paths remain functional. The legacy header-auth router remains unmounted and `backend/content/graph.json`/question bank remain untouched.
+7. **Frontend.** Dashboard, Roadmap (full hierarchy), Knowledge Graph (React Flow real edges), Learn (objectives, targets, typed prerequisites/dependents) and Progress (module/KC mastery) read the curriculum APIs; a scope toggle applies a query override; no curriculum data is hardcoded.
+
+Details and verification: `docs/curriculum/`.
+
 ## Schema creation and migrations
-For this MVP, FastAPI's startup lifespan calls `app.database.init_db()`, which uses
-the existing SQLAlchemy `Base.metadata.create_all` mechanism. The pre-existing
-Alembic directory is retained but no new revision was introduced in Day 2 or
-Day 4. Day 4 adds only the new `learner_preferences` table through this mechanism;
-the Day 4 redesign then applies additive changes (nullable `target_date`,
-nullable deprecated columns) through the idempotent startup helper in
-`app/migrations.py`. Existing tables and data are untouched. See
-`docs/architecture/adr/ADR-0003-postgres-auth-assessment.md` and
-`docs/architecture/adr/ADR-0004-learner-preferences.md` for the rationale and
-the known limitation.
+For local MVP/test startup, FastAPI's lifespan calls `app.database.init_db()`, which uses the existing SQLAlchemy `Base.metadata.create_all` mechanism, then `app/migrations.py` for additive idempotent schema updates (Day 4 preferences and Day 9 `concepts` columns/indexes), then idempotently seeds the canonical curriculum. Day 2 added no Alembic revision; Day 4 likewise relied on the startup helper. Day 9 adds a reviewed, reversible Alembic revision `20261218_day09_curriculum` (down_revision `20261003_scope_concepts_to_learners`) mirroring the curriculum schema, and `alembic/env.py` pre-creates `alembic_version` at `VARCHAR(64)` when missing so a fresh upgrade reaches head (a pre-existing revision id is 33 characters). Fresh-DB upgrade/downgrade/re-upgrade was verified. Existing learner tables/data are untouched by both paths. See `docs/curriculum/DATABASE_AND_MIGRATIONS.md`, `docs/architecture/adr/ADR-0003-postgres-auth-assessment.md` and `docs/architecture/adr/ADR-0004-learner-preferences.md`.

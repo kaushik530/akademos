@@ -54,16 +54,28 @@ def get_db():
 
 
 def init_db() -> None:
-    """Create the registered tables through the existing SQLAlchemy metadata.
+    """Create registered tables, apply additive migrations, and seed curriculum.
 
-    Day 2 uses the project's existing ``create_all`` mechanism rather than
-    introducing a new migration workflow. The pre-existing Alembic directory is
-    left untouched; see the Day 2 ADR for the rationale and limitations.
+    This local/startup path keeps existing databases working with ``create_all``
+    plus idempotent additive updates. The reviewed Day 9 Alembic revision
+    (``20261218_day09_curriculum``) mirrors the curriculum schema changes for
+    deployments; see ``docs/curriculum/DATABASE_AND_MIGRATIONS.md``.
     """
     import app.models  # noqa: F401  (registers every model on Base.metadata)
     from app.migrations import apply_startup_migrations
 
     Base.metadata.create_all(bind=engine)
     # Additive, idempotent schema updates for tables that already exist
-    # (e.g. the Day 4 redesign). create_all alone never alters a table.
+    # (e.g. the Day 4 redesign and Day 9 curriculum metadata). create_all
+    # alone never alters a table.
     apply_startup_migrations(engine)
+    # Day 9: idempotently seed the canonical curriculum catalog. This only
+    # upserts curriculum tables/canonical concepts and never touches learner
+    # users, preferences, responses or BKT state.
+    from app.curriculum.curriculum_seed import ensure_curriculum_seeded
+
+    db = SessionLocal()
+    try:
+        ensure_curriculum_seeded(db)
+    finally:
+        db.close()

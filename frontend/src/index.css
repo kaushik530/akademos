@@ -2295,3 +2295,692 @@ a {
   margin-top: 3px;
   line-height: 1.5;
 }
+
+/* ------------------------------------------------------------------ */
+/* Day 9 — curriculum roadmap, graph, learn and progress screens       */
+/* ------------------------------------------------------------------ */
+.scope-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.scope-toggle button {
+  border: 0;
+  background: transparent;
+  padding: 8px 13px;
+  font: 10px "DM Mono";
+  color: var(--taupe);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.scope-toggle button + button {
+  border-left: 1px solid var(--line);
+}
+.scope-toggle button.active {
+  background: var(--coffee);
+  color: var(--cream);
+}
+.scope-toggle button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.roadmap-summary-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+.roadmap-scope-source {
+  font-size: 10px;
+  color: var(--muted);
+}
+.roadmap-summary-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 17px;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.roadmap-summary-stats span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.adaptive-note-action {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.roadmap-weak {
+  margin-bottom: 16px;
+}
+.weak-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 13px;
+}
+.weak-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 10px 12px;
+}
+.weak-item:hover {
+  border-color: #bba187;
+}
+.weak-item div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.weak-item strong {
+  font-size: 12px;
+}
+.weak-item small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.dashboard-assessment {
+  margin-top: 10px;
+}
+.dashboard-assessment .panel-copy {
+  margin-bottom: 16px;
+}
+/* roadmap hierarchy */
+.roadmap-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.roadmap-module {
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.roadmap-module.has-next {
+  border-color: #bba187;
+  box-shadow: 3px 3px 0 #e8dace;
+}
+.roadmap-module-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 19px 21px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.roadmap-module-title {
+  max-width: 680px;
+}
+.roadmap-module-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.roadmap-module-name h3 {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.roadmap-module-title p {
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+.roadmap-module-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 78px;
+  font-family: "DM Mono";
+}
+.roadmap-module-stats strong {
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.roadmap-module-stats span {
+  font-size: 9px;
+  color: var(--taupe);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.roadmap-module-stats small {
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 7px;
+}
+.roadmap-topics {
+  padding: 7px 21px 19px;
+}
+.roadmap-topic {
+  border-bottom: 1px solid var(--line);
+}
+.roadmap-topic:last-child {
+  border-bottom: 0;
+}
+.roadmap-topic > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 13px 0;
+}
+.roadmap-topic > summary::-webkit-details-marker {
+  display: none;
+}
+.roadmap-topic > summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.roadmap-topic > summary strong {
+  font-size: 13px;
+}
+.roadmap-topic > summary span {
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 620px;
+}
+.roadmap-topic > summary small {
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  white-space: nowrap;
+  padding-top: 2px;
+}
+.roadmap-topic[open] > summary strong {
+  color: var(--coffee);
+}
+.roadmap-subtopics {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px 0 17px;
+}
+.roadmap-subtopic {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.roadmap-subtopic-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.roadmap-subtopic-head span:last-child {
+  font-size: 10px;
+  color: var(--muted);
+}
+.roadmap-kcs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.roadmap-kc {
+  display: flex;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 11px 12px;
+  transition: border-color 0.15s ease;
+}
+.roadmap-kc:hover {
+  border-color: #bba187;
+}
+.roadmap-kc.is-next {
+  border-color: var(--coffee);
+  background: #f9efe2;
+}
+.roadmap-kc.is-locked {
+  background: #f5eee7;
+  opacity: 0.78;
+}
+.roadmap-kc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.roadmap-kc-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.roadmap-kc-title strong {
+  font-size: 12px;
+}
+.roadmap-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  text-transform: uppercase;
+}
+.roadmap-kc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.roadmap-kc-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.roadmap-kc-needs,
+.roadmap-kc-ready {
+  font-size: 10px;
+  margin: 0;
+  color: var(--muted);
+}
+.roadmap-kc-ready {
+  color: var(--warn);
+}
+/* graph updates */
+.graph-legend-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-bottom: 10px;
+}
+.graph-legend-row .graph-legend {
+  margin-bottom: 0;
+}
+.graph-legend .lg.mastered {
+  background: var(--good);
+}
+.graph-legend .lg.learning {
+  background: #c9a27c;
+}
+.graph-legend .lg.weak {
+  background: var(--coffee);
+}
+.graph-legend .lg.not-started {
+  background: #f1dabf;
+  border: 1px solid var(--line);
+}
+.graph-legend .lg.locked {
+  background: #cfc3b9;
+}
+.edge-line {
+  display: inline-block;
+  width: 22px;
+  height: 0;
+}
+.edge-line.hard {
+  border-top: 2px solid #766b65;
+}
+.edge-line.soft {
+  border-top: 2px dashed #c4b5a6;
+}
+.graph-node {
+  width: 188px;
+  min-width: 0;
+}
+.graph-node.next {
+  border-color: var(--coffee);
+  box-shadow: 3px 3px 0 #d8bfa5;
+}
+.graph-node.locked {
+  opacity: 0.62;
+}
+.graph-node.not_started .graph-dot {
+  background: #d8c9bb;
+}
+.graph-node.learning .graph-dot {
+  background: #c9a27c;
+}
+.graph-node.mastered .graph-dot {
+  background: var(--good);
+}
+.graph-node.next .graph-dot {
+  background: var(--coffee);
+}
+.graph-node-top {
+  justify-content: flex-start;
+}
+.graph-next-tag {
+  margin-left: auto;
+  color: var(--coffee);
+  font-weight: 500;
+}
+.graph-node-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.graph-node-meta b {
+  font: 8px "DM Mono";
+  color: var(--taupe);
+  white-space: nowrap;
+}
+.graph-footnote {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 9px 0 0;
+}
+/* learn page */
+.learn-topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.learn-scope-note {
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  text-transform: uppercase;
+}
+.learn-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.learn-breadcrumb i {
+  font-style: normal;
+  color: #c4b5a6;
+}
+.learn-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.learn-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: flex-end;
+}
+.learn-content .session-meta {
+  margin-top: 22px;
+}
+.learn-objectives {
+  list-style: none;
+  padding: 0;
+  margin: 15px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.learn-objectives li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #5e554f;
+}
+.learn-objectives svg {
+  color: var(--good);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.learn-depths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 14px;
+}
+.learn-depth {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.learn-depth strong {
+  font-size: 13px;
+}
+.learn-relations {
+  list-style: none;
+  padding: 0;
+  margin: 15px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.learn-relations li {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 12px 14px;
+}
+.learn-relations p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 7px 0 0;
+}
+.learn-relation-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.learn-relation-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--coffee);
+  text-decoration: underline;
+  text-decoration-color: #c9b6a4;
+  text-underline-offset: 3px;
+}
+.learn-relation-module {
+  font-size: 10px;
+  color: var(--taupe);
+}
+.learn-actions {
+  gap: 10px;
+}
+.learn-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: start;
+  position: sticky;
+  top: 92px;
+}
+.learn-side-card {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.learn-stats {
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.learn-stats div {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.learn-stats dt {
+  font: 8px "DM Mono";
+  color: var(--taupe);
+  text-transform: uppercase;
+}
+.learn-stats dd {
+  margin: 0;
+  font: 15px "DM Mono";
+  color: var(--coffee);
+}
+.learn-side-strong {
+  font-size: 15px;
+  letter-spacing: -0.03em;
+}
+.learn-side-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
+}
+/* progress page */
+.progress-modules-panel {
+  margin-top: 10px;
+}
+.progress-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 15px;
+}
+.progress-module {
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.progress-module.has-next {
+  border-color: #bba187;
+}
+.progress-module > summary {
+  list-style: none;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(210px, 0.9fr) 1fr;
+  gap: 18px;
+  align-items: center;
+  padding: 12px 14px;
+}
+.progress-module > summary::-webkit-details-marker {
+  display: none;
+}
+.progress-module-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.progress-module-name strong {
+  font-size: 12px;
+}
+.progress-module-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.progress-module-bar small {
+  font-size: 9px;
+  color: var(--muted);
+}
+.progress-module-body {
+  border-top: 1px solid var(--line);
+  background: var(--white);
+  padding: 13px 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.progress-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.progress-subtopic {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+.progress-subtopic-name {
+  font-size: 10px;
+  color: var(--muted);
+}
+.progress-kcs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.progress-kc {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.progress-kc:hover {
+  border-color: #bba187;
+}
+.progress-kc.is-locked {
+  opacity: 0.72;
+}
+.progress-kc.is-next {
+  border-color: var(--coffee);
+  background: #f9efe2;
+}
+.progress-kc div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.progress-kc strong {
+  font-size: 11px;
+}
+.progress-kc small {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.progress-kc .badge {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .roadmap-kcs {
+    grid-template-columns: 1fr;
+  }
+  .roadmap-module-head,
+  .roadmap-topic > summary {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .roadmap-module-stats {
+    align-items: flex-start;
+  }
+  .progress-module > summary {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .learn-side {
+    position: static;
+  }
+  .learn-depths {
+    grid-template-columns: 1fr;
+  }
+}

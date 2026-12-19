@@ -9,34 +9,35 @@ export type TrackOption = {
 };
 
 /**
- * Learning Track / Curriculum Scope options (Day 4 redesign).
+ * Learning Track / Curriculum Scope options.
  *
- * The track decides curriculum scope. Fundamentals covers the eight
- * foundational KCs; Interview-ready covers all ten including DP and Dijkstra.
- * Advanced would be a deeper treatment of the same ten KCs and stays disabled
- * until detailed advanced content exists.
+ * The track selects curriculum scope over the single canonical DSA curriculum.
+ * Fundamentals covers 57 knowledge components across all 13 modules;
+ * Interview-ready covers 61 knowledge components by adding the interview
+ * extensions (for example Dijkstra's algorithm and coin-change DP). Advanced
+ * remains disabled until detailed advanced content exists.
  */
 export const TRACK_OPTIONS: TrackOption[] = [
   {
     value: "fundamentals",
     label: "Fundamentals",
-    scope: "8 foundational KCs",
+    scope: "57 knowledge components · 13 modules",
     detail:
-      "Arrays, Big-O, Recursion, Stack & Queue, Trees, Heaps, Graphs/BFS-DFS and Memoization.",
+      "Beginner to intermediate scope (target depths L1–L3) covering every module from foundations and arrays through graphs, greedy, backtracking and dynamic programming.",
     available: true,
   },
   {
     value: "interview_ready",
     label: "Interview-ready",
-    scope: "All 10 KCs",
+    scope: "61 knowledge components · 13 modules",
     detail:
-      "Everything in Fundamentals plus Dynamic Programming and Dijkstra's Algorithm. Content coverage for the full ten is still in progress, so completion across all ten cannot yet be measured.",
+      "Intermediate to advanced scope (target depths L3–L5). Includes everything in Fundamentals plus interview extensions such as Dijkstra's algorithm, MST, tree LCA and coin-change DP.",
     available: true,
   },
   {
     value: "advanced",
     label: "Advanced",
-    scope: "Deeper treatment of the same 10 KCs",
+    scope: "Deeper treatment of the same 13 modules",
     detail:
       "Harder variants, proofs and complexity trade-offs. Detailed advanced content is not available yet.",
     available: false,

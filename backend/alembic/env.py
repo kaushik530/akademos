@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 from logging.config import fileConfig
 
+import sqlalchemy as sa
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
@@ -12,7 +13,20 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
 from app.database import Base
-from app.models import student, concept, roadmap, progress, resource, assessment, learning,user
+from app.models import (
+    student,
+    concept,
+    curriculum,
+    roadmap,
+    progress,
+    resource,
+    assessment,
+    learning,
+    user,
+    response,
+    bkt,
+    learner_preferences,
+)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -71,6 +85,20 @@ def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
+
+    # Alembic's default ``alembic_version.version_num`` is VARCHAR(32), but
+    # the reviewed revision id ``20261003_scope_concepts_to_learners`` is 33
+    # characters. Pre-creating the version table with a wider column (only when
+    # it does not already exist) keeps existing databases untouched and lets a
+    # fresh ``alembic upgrade head`` reach the Day 9 curriculum revision.
+    with connectable.begin() as version_connection:
+        version_connection.execute(
+            sa.text(
+                "CREATE TABLE IF NOT EXISTS alembic_version ("
+                "version_num VARCHAR(64) NOT NULL, "
+                "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))"
+            )
+        )
 
     with connectable.connect() as connection:
         context.configure(

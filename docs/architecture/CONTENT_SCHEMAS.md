@@ -75,3 +75,22 @@ For MCQs, each distractor should have a `misconception` tag describing the misco
   question ID. `fundamentals` learners receive the 24 items for the eight
   foundational KCs and never automatically receive DP or DIJK items;
   `interview_ready` and learners with no saved preferences receive all 28.
+
+## Day 9 canonical curriculum schema
+
+The legacy 10-KC graph and question conventions above remain unchanged for the Day 1–8 assessment/diagnosis flows. Day 9 adds a separate canonical curriculum schema whose source of truth is `backend/app/curriculum/dsa_curriculum.py` and `dsa_prerequisites.py`, validated by `curriculum_validator.py` and exported to `docs/curriculum/dsa_curriculum.json`.
+
+Hierarchy: **module → topic → subtopic → knowledge component (KC)**.
+
+- **Module / topic / subtopic:** stable lowercase slug `key`, non-empty `name`, non-empty `description`, ordered by declaration/`order_index`. Exactly 13 modules in required order (Programming / DSA Foundations through Advanced Problem-Solving Patterns); all 13 must contain Fundamentals KCs. Topics/subtopics must contain at least one concept and keys are globally unique per level.
+- **Knowledge component (KC):**
+  - `key`: stable uppercase identifier matching `^[A-Z][A-Z0-9_]*$` (e.g. `BIGO`, `ARR`, `FOUND_MEMORY`, `DIJK`).
+  - `name`, `description`, `domain` (`dsa`): non-empty strings.
+  - `objectives`: non-empty list of unique non-empty observable objectives.
+  - `difficulty`: positive number; `estimated_minutes`: positive integer.
+  - `fundamentals_depth`: integer L1–L3 or `null`; `interview_ready_depth`: integer L3–L5 or `null`.
+  - Scope rules: every KC belongs to at least one scope; every Fundamentals KC must also have an Interview Ready depth ≥ its Fundamentals depth; `scopes` is derived from target depths. Target depths are instructional and separate from BKT mastery labels.
+- **Prerequisite edge:** `from_key` (prerequisite), `to_key` (dependent), `edge_type` (`hard` or `soft`), non-empty `rationale`. Endpoints must exist, no self edges, no duplicate ordered pairs, no cycles; catalog KC declaration order must be a valid topological order. Hard edges gate adaptive eligibility; soft edges are informational only.
+- **Legacy preservation mapping:** `EXISTING_KC_MAPPING` records action (`REUSE`, `EXPAND`), placement and notes for all 10 legacy KCs; legacy keys, names, difficulty, minutes, first objective and all 9 legacy edges are preserved verbatim. Total 61 KCs: 8 REUSE, 2 EXPAND (`REC`, `MEMO`), 51 ADD.
+- **Scopes:** `fundamentals` = 57 KCs (13 modules, 30 topics, 53 subtopics, 90 edges, 1,765 min); `interview_ready` = 61 KCs (13 modules, 31 topics, 56 subtopics, 99 edges, 1,935 min). Interview-only KCs in this release: `TREE_LCA`, `DIJK`, `GRAPH_MST`, `DP`.
+- **Persistence:** hierarchy and edges are stored in `curriculum_modules`, `curriculum_topics`, `curriculum_subtopics`, `curriculum_prerequisites`; canonical KC metadata lives on `concepts` rows with `is_canonical = true`. See `docs/curriculum/DATABASE_AND_MIGRATIONS.md`.

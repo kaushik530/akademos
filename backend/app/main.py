@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.assessments import router as assessments_router
 from app.api.auth import router as auth_router
+from app.api.curriculum import router as curriculum_router
 from app.api.diagnosis import router as diagnosis_router
 from app.api.onboarding import router as onboarding_router
 from app.database import init_db
@@ -21,8 +22,9 @@ from app.database import init_db
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # MVP schema creation through the existing SQLAlchemy metadata. See the
-    # Day 2 ADR for why this milestone does not add new Alembic revisions.
+    # Create registered tables, apply additive startup migrations, and seed
+    # the canonical curriculum. The reviewed Day 9 Alembic revision is also
+    # available for deployments; see docs/curriculum/DATABASE_AND_MIGRATIONS.md.
     init_db()
     yield
 
@@ -48,6 +50,7 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(assessments_router, prefix="/api")
 app.include_router(onboarding_router, prefix="/api")
 app.include_router(diagnosis_router, prefix="/api")
+app.include_router(curriculum_router, prefix="/api")
 
 
 @app.get("/health")

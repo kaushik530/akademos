@@ -1,5 +1,17 @@
-from sqlalchemy import Column, String, Integer, Float, Text, ForeignKey, Table, DateTime
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Table,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 import uuid
@@ -7,7 +19,9 @@ import uuid
 from app.database import Base
 
 
-# Association table for concept prerequisites (many-to-many self-referential)
+# Association table for concept prerequisites (many-to-many self-referential,
+# legacy learner-scoped model). Canonical Day 9 curriculum edges are stored in
+# ``curriculum_prerequisites`` with their edge type and rationale.
 concept_prerequisites = Table(
     "concept_prerequisites",
     Base.metadata,
@@ -32,11 +46,34 @@ class Concept(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    # Self-referential many-to-many for prerequisites
+    # --- Day 9 canonical curriculum fields (all additive / nullable) --------
+    # Canonical catalog rows (student_id NULL) are seeded idempotently from
+    # app.curriculum.dsa_curriculum. Existing legacy learner-scoped rows keep
+    # their own mastery/status values untouched; learner mastery for canonical
+    # KCs is read from bkt_state (keyed by kc_id == concept_key).
+    is_canonical = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    module_key = Column(String(80), nullable=True, index=True)
+    topic_key = Column(String(80), nullable=True, index=True)
+    subtopic_key = Column(String(80), nullable=True, index=True)
+    domain = Column(String(80), nullable=True)
+    objectives = Column(JSONB, nullable=True)
+    estimated_minutes = Column(Integer, nullable=True)
+    fundamentals_depth = Column(Integer, nullable=True)
+    interview_ready_depth = Column(Integer, nullable=True)
+    scopes = Column(JSONB, nullable=True)
+    order_index = Column(Integer, nullable=True)
+
+    # Self-referential many-to-many for legacy prerequisites
     prerequisites = relationship(
         "Concept",
         secondary=concept_prerequisites,
         primaryjoin=id == concept_prerequisites.c.concept_id,
         secondaryjoin=id == concept_prerequisites.c.prerequisite_id,
         backref="dependents",
+    )
+
+    __table_args__ = (
+        Index("ix_concepts_canonical_order", "is_canonical", "order_index"),
     )

@@ -16,7 +16,7 @@ const links = [
   ["/dashboard", "Overview", LayoutDashboard],
   ["/roadmap", "Roadmap", Map],
   ["/knowledge-graph", "Knowledge graph", Network],
-  ["/learn/sql", "Learn", BookOpenCheck],
+  ["/learn", "Learn", BookOpenCheck],
   ["/progress", "Progress", BarChart3],
   ["/resources", "Resources", Library],
 ] as const;
