@@ -46,6 +46,8 @@ does not add a new revision; see `docs/architecture/adr/ADR-0003-postgres-auth-a
 - `PUT  /api/onboarding`
 - `GET  /api/assessments`
 - `POST /api/assessments/submit`
+- `GET  /api/diagnosis/{target_kc}`
+- `GET  /api/knowledge-graph`
 
 All endpoints except signup/login require `Authorization: Bearer <token>`.
 Onboarding returns `{"completed": false, "preferences": null}` until a learner

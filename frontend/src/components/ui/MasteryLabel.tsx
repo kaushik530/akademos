@@ -9,23 +9,37 @@ type BadgeTone = "neutral" | "good" | "warn" | "dark";
 const LABEL_DISPLAY: Record<string, { text: string; tone: BadgeTone }> = {
   no_evidence: { text: "No evidence yet", tone: "neutral" },
   needs_practice: { text: "Needs practice", tone: "warn" },
-  unclear: { text: "Unclear", tone: "neutral" },
+  unclear: { text: "Not enough evidence", tone: "neutral" },
   looks_solid: { text: "Looks solid", tone: "good" },
 };
 
 export default function MasteryLabel({
   label,
-  prefix = "MASTERY",
+  prefix = "Your current understanding",
+  totalAnswers,
 }: {
   label?: string | null;
   prefix?: string;
+  totalAnswers?: number;
 }) {
-  const entry = typeof label === "string" ? LABEL_DISPLAY[label] : undefined;
+  let entry = typeof label === "string" ? LABEL_DISPLAY[label] : undefined;
+  if (label === "no_evidence") {
+    const count = totalAnswers ?? 0;
+    const text =
+      count === 0
+        ? "Not assessed yet"
+        : count === 1
+          ? "More answers needed"
+          : "No evidence yet";
+    entry = { text, tone: "neutral" };
+  }
 
   return (
     <span className="mastery-label">
       <span className="micro">{prefix}</span>
-      <Badge tone={entry ? entry.tone : "neutral"}>{entry ? entry.text : "Not available"}</Badge>
+      <Badge tone={entry ? entry.tone : "neutral"}>
+        {entry ? entry.text : "Not available"}
+      </Badge>
     </span>
   );
 }

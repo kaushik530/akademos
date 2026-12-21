@@ -1,10 +1,17 @@
 # Akademos — Repository Instructions
 
 ## Project
-Akademos is a DSA concept-gap diagnosis prototype for CS students. It uses a prerequisite knowledge graph, Bayesian Knowledge Tracing (BKT), targeted diagnostic questions, and deterministic recommendations to identify likely prerequisite gaps. It is not an automated job-readiness measure or a code-execution platform.
+Akademos is a learning-first adaptive DSA education platform. Its prerequisite knowledge graph, Bayesian Knowledge Tracing (BKT), assessments and diagnosis help learners decide what to study or practise next. It is not a code-execution platform or an automated job-readiness measure.
+
+## Mandatory agent behavior
+- Read and follow `docs/agent/CODING_AGENT_PRINCIPLES.md` at the start of every task in this repository.
+- These principles govern all agent activity: interpreting requests, planning, tool and command use, file edits, tests, Git operations, and final reporting.
+- Keep them active throughout the task; do not treat them as a one-time checklist.
+- Also follow the relevant project requirements, architecture decisions, completion roadmap and scoped rules below.
 
 ## Source of truth
 - Product definition and frozen scope: `docs/project/PRODUCT_BRIEF.md` and `docs/project/FROZEN_SCOPE.md`.
+- Remaining milestones through project handoff: `docs/project/COMPLETION_ROADMAP.md`.
 - Active task requirements: `docs/requirements/` (read the relevant day folder before coding).
 - Architecture and decisions: `docs/architecture/`.
 - BKT assumptions: `docs/research/BKT_ASSUMPTIONS.md`.

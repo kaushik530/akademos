@@ -2,13 +2,14 @@
 
 ## Why this structure exists
 
-Persistent repository context, scoped rules, reusable workflows, and product requirements serve different purposes. Keeping them separate reduces contradictory instructions and prevents every task from loading every technical detail.
+Persistent repository context, shared behavioral principles, scoped rules, reusable workflows, and product requirements serve different purposes. Keeping them separate reduces contradictory instructions and prevents every task from loading every technical detail.
 
 ## File responsibilities
 
 | Location | Responsibility | When the agent should load it |
 |---|---|---|
-| `AGENTS.md` | Short project summary, durable constraints, workflow, safety | Every task in this repository |
+| `AGENTS.md` | Short project summary, durable constraints, workflow, safety, and mandatory instruction pointers | Every task in this repository |
+| `docs/agent/CODING_AGENT_PRINCIPLES.md` | Vendor-neutral behavioral standards for reasoning, changes, tool use, verification, and reporting | Every task; required by `AGENTS.md` |
 | `.agents/rules/*.md` | Narrow coding invariants for matching file types | When matching files are edited/read |
 | `.agents/skills/<name>/SKILL.md` | Repeatable, multi-step workflow for one domain | Only when the task matches the skill |
 | `docs/project/` | Product purpose and frozen scope | Product/scope tasks |

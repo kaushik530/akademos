@@ -243,3 +243,179 @@ Append one dated entry per work session. Record only verified facts.
   - Deprecated columns remain nullable until a future deliberate cleanup.
   - `frontend/node_modules/` and `frontend/dist/` remain tracked artifacts.
 - **Next session:** Day 5 when specified.
+
+### 2026-12-16 — Day 5 (backfilled)
+- **Completed:**
+  - Added the pure prerequisite-aware diagnosis engine
+    (`backend/app/algorithms/diagnosis.py`): evidence states
+    (`confirmed`/`suspected`/`rejected`/`inconclusive`), layered reverse-BFS
+    prerequisite traversal, hard-before-soft ordering, and probe recommendation
+    with per-KC (max 2) and total (max 4) budgets over unanswered diagnostic
+    questions only.
+  - Added the DB evidence adapter (`backend/app/services/diagnosis_service.py`)
+    building primary-KC evidence from `bkt_state` and `responses`; tagged KCs
+    are ignored and no diagnosis state is persisted.
+  - Added `backend/tests/test_diagnosis.py` (pure fixtures) and
+    `backend/tests/test_diagnosis_service.py` (persisted-evidence integration).
+  - Added `docs/requirements/day-05/` and BKT assumption notes; no API or UI in
+    Day 5 and no BKT/grading/schema changes.
+- **Tests/commands run:**
+  - Focused diagnosis tests and the full backend suite
+    (`backend/.venv/bin/python -m pytest tests/ -q`) passed; exact Day 5 suite
+    count was not recorded in the Day 5 document.
+- **Results:** All Day 5 acceptance criteria in
+  `docs/requirements/day-05/acceptance-criteria.md` are checked.
+- **Blocked / not done:** None for Day 5.
+- **Known issues left open:**
+  - The diagnosis algorithm has no API or frontend yet (Day 7 and Day 8).
+  - Only 20 questions exist at Day 5; DP/DIJK/GRAPH/HEAP have no diagnostic
+    coverage until Day 6, so findings honestly report `bank_missing`.
+  - BKT parameters and probe budgets remain assumed, not calibrated.
+- **Next session:** Day 6 when specified.
+
+### 2026-12-16 — Day 6 (backfilled)
+- **Completed:**
+  - Added 8 diagnostic-only questions (2 each for DP, DIJK, GRAPH, HEAP) in
+    `backend/content/questions/{dynamic_programming,dijkstra,graphs,heaps}.json`;
+    all are `author_checked_pending_peer_review`.
+  - Assessment retrieval order now follows canonical graph KC order, then
+    question ID.
+  - `fundamentals` retrieval excludes DP/DIJK items (24 foundational items);
+    `interview_ready` and unset preferences receive all 28.
+  - Added `backend/tests/test_question_bank_day06.py` and updated
+    `backend/tests/test_questions.py`; added Day 6 docs and updated content
+    schema/architecture docs.
+  - No BKT, diagnosis-algorithm, API, or database-schema changes.
+- **Tests/commands run:**
+  - `backend/.venv/bin/python -m pytest tests/ -q` -> **128 passed**.
+- **Results:** All Day 6 acceptance criteria in
+  `docs/requirements/day-06/acceptance-criteria.md` are checked.
+- **Blocked / not done:** None for Day 6.
+- **Known issues left open:**
+  - 28 questions across 8 of 10 KCs. BIGO and TREE still have zero questions;
+    DP/DIJK/GRAPH/HEAP have diagnostic items only (no guided/reassessment).
+  - Ten-KC completion is still not measurable.
+- **Next session:** Day 7 when specified.
+
+### 2026-12-16 — Day 7 (backfilled)
+- **Completed:**
+  - Added `GET /api/diagnosis/{target_kc}`
+    (`backend/app/api/diagnosis.py`), `DiagnosisResponse` schemas
+    (`backend/app/schemas/diagnosis.py`), and the service adapter in
+    `backend/app/services/diagnosis_service.py`; mounted the router under
+    `/api`.
+  - Bearer JWT protection returns 401 for missing/invalid/expired tokens;
+    learner identity comes only from the JWT. Unknown/wrong-case targets return
+    404. `fundamentals` learners requesting DP/DIJK receive 403.
+  - Response exposes target label/counts (no raw probabilities), findings,
+    reason codes, outcome, primary root, and recommended probes through the
+    existing public question serializer (no answer keys). The GET is read-only.
+  - Fixed the Day 5 target-evidence classification bug: target status now uses
+    overall label/counts/conflicts via `classify_gap_state` instead of
+    `last_correct`; BKT and labels were unchanged.
+  - Added `backend/tests/test_diagnosis_api.py` (29 tests), updated diagnosis
+    tests, added Day 7 docs, and updated architecture/assumption docs.
+- **Tests/commands run:**
+  - `backend/.venv/bin/python -m pytest backend/tests/test_diagnosis_api.py -q`
+    -> **29 passed**.
+  - `backend/.venv/bin/python -m pytest backend/tests/ -q` -> **165 passed,
+    1 warning**.
+- **Results:** All Day 7 acceptance criteria in
+  `docs/requirements/day-07/acceptance-criteria.md` are checked. No automatic
+  commit.
+- **Blocked / not done:** None for Day 7.
+- **Known issues left open:**
+  - No frontend diagnosis UI yet (Day 8).
+  - BIGO/TREE still have no questions; DP/DIJK/GRAPH/HEAP have diagnostic
+    items only.
+  - `frontend/node_modules/.vite/` changes stayed unstaged.
+- **Next session:** Day 8 when specified.
+
+### 2026-12-16 — Day 8
+- **Completed:**
+  - Inspected the repository, Day 7 API contracts, existing frontend client and
+    React Flow usage, then returned a plan first. Applied the user's correction
+    to the layout columns: ARR/BIGO/REC/STKQ (0), TREE/MEMO/GRAPH (1), HEAP/DP
+    (2), DIJK (3), produced by longest-path layering over the canonical DAG.
+  - Added read-only JWT-protected `GET /api/knowledge-graph`
+    (`backend/app/api/knowledge_graph.py`, `backend/app/schemas/knowledge_graph.py`),
+    mounted in `backend/app/main.py`, serving all 10 KCs and 9 edges
+    (prerequisite -> dependent; `from`/`to` aliases; hard/soft) from
+    `load_graph()`. Added `backend/tests/test_knowledge_graph.py` (7 tests).
+  - Frontend graph, diagnosis, and probes use the existing `services/api.ts`
+    client and existing `@xyflow/react` dependency. Added graph/diagnosis types
+    in `frontend/src/types/index.ts` and helpers/display maps/layout in
+    `frontend/src/lib/diagnosis.ts`.
+  - Rewrote `frontend/src/components/knowledge-graph/KnowledgeGraph.tsx`:
+    10 canonical nodes, 9 directed edges (hard solid, soft dashed), pan/zoom/fit
+    controls, legend, status colours (confirmed red, suspected amber, rejected
+    green, inconclusive neutral, unassessed grey), target marker, separate
+    `NO BANK` limitation for `bank_missing`, and path highlighting.
+  - Added `DiagnosisSummary.tsx` (outcome, target evidence kept separate from
+    outcome, primary root, findings with distance/soft path/path/counts/plain
+    reason text; no raw probabilities), `NodeDetails.tsx` (metadata,
+    prerequisites/dependents, target/finding status and `bank_missing` note),
+    and `DiagnosticProbes.tsx` (real public probes, MCQ and typed answers,
+    fresh UUID `request_id` per attempt reused on retry, double-submit guard,
+    409 resync, refresh after success).
+  - Rewrote `frontend/src/pages/KnowledgeGraphPage.tsx` to load the graph and
+    diagnosis from the API, guard stale responses with `AbortController` plus a
+    sequence counter, show loading/error/empty states, and show a clear
+    learning-track message for 403 without auto-switching target or track.
+  - Added Day 8 styles in `frontend/src/index.css`; added
+    `docs/requirements/day-08/{requirements,acceptance-criteria,out-of-scope}.md`;
+    backfilled Days 5–7 in this log; updated `docs/architecture/OVERVIEW.md`
+    and `README.md` endpoint list.
+  - Left Day 5 diagnosis algorithm, BKT, grading, question bank, database
+    schema, and LLM behavior unchanged. Left pre-existing generated
+    `frontend/node_modules/` changes untouched and unstaged.
+- **Tests/commands run:**
+  - `cd backend && .venv/bin/python -m pytest tests/test_knowledge_graph.py -q`
+    -> **7 passed, 1 warning**.
+  - `cd backend && .venv/bin/python -m pytest tests/ -q` -> **172 passed,
+    1 warning**.
+  - `cd frontend && npm run build` -> `tsc -b` and `vite build` succeeded
+    (JS 542.87 kB, CSS 66.86 kB; chunk-size warning only).
+  - Headless Chromium walk against live Uvicorn on `127.0.0.1:8000` and Vite on
+    `127.0.0.1:5173` with temporary learners: **30/30 checks passed** — graph
+    render (10 nodes / 9 edges, 8 solid + 1 dashed), column order, legend,
+    real DIJK diagnosis (`root_gap_confirmed`, primary root HEAP, target
+    evidence separate), status styling/unassessed nodes, `NO BANK` limitation,
+    no raw probabilities, details panel, real probe submission with exactly one
+    request on double click, diagnosis refresh after submit, fundamentals 403
+    message with no auto-switch, and honest no-evidence/no-probe state.
+    Screenshot inspected for layout.
+  - Temporary browser learners were deleted from the development database
+    after the walk. No automatic commit.
+- **Results:** All Day 8 acceptance criteria in
+  `docs/requirements/day-08/acceptance-criteria.md` are checked.
+- **Blocked / not done:** None for Day 8.
+- **Known issues left open:**
+  - No frontend unit-test framework exists; verification used the production
+    build plus the headless Chromium walk (same as Days 3 and 4).
+  - Graph layout is fixed longest-path layering; nodes are not draggable.
+  - BIGO and TREE still have no questions; TREE reports `bank_missing`
+    honestly when investigated.
+  - `frontend/node_modules/` and `frontend/dist/` remain tracked build
+    artifacts from earlier milestones (separate cleanup).
+- **Next session:** Day 9 when specified.
+
+
+### 2026-12-21 — Day 8 follow-up (learner-facing UX and probe order)
+- **Completed:**
+  - Reworked outcome and reason-code copy to use concept names and the agreed learner-facing language; unknown backend reason codes now use a safe generic explanation.
+  - Distinguished missing diagnostic question pools from fully answered pools. A finding with zero answers displays "Not assessed yet"; an absent finding displays "Not checked for this diagnosis".
+  - Removed raw KC/question identifiers from the learner-facing graph nodes, concept details, diagnosis findings and question UI.
+  - Changed probe interaction to show only the first server-recommended question. Submission refreshes diagnosis and the next probe is taken from the new server response; learners cannot select a later question or reorder the investigation.
+  - Removed duplicated answer counts from the concept-details panel and hide the question section when no recommended probes remain.
+  - Changed confirmed-gap styling from red to muted ochre; no percentages are shown.
+  - Aligned graph behavior with fixed curriculum-derived positions: nodes are not draggable; canvas pan, zoom and fit remain available.
+- **Tests/commands run:**
+  - `cd backend && .venv/bin/python -m pytest tests/ -q` -> **172 passed, 1 warning**.
+  - `cd frontend && npm run build` -> TypeScript and Vite production build succeeded (JS 547.63 kB, CSS 67.32 kB; non-blocking chunk-size warning).
+  - One-off Node assertions for evidence display, question availability, unknown-reason fallback, outcome wording and graph layout -> **20 passed**.
+  - `git diff --check` -> passed.
+- **Results:** Day 8 learner-facing copy and ordered probe interaction follow-up completed. No backend diagnosis/BKT logic, grading, question-bank content, database schema or dependencies changed.
+- **Blocked / not done:** Headless browser walkthrough was not rerun during this follow-up. The prior Day 8 30/30 result remains historical verification, not a fresh result.
+- **Known issues left open:** BIGO and TREE have no questions; the immersive full-viewport graph, collapsible sidebar and concept-to-lesson navigation are Day 9 work.
+- **Next session:** Day 9 — immersive Knowledge Graph workspace and lesson navigation.

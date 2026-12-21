@@ -3,9 +3,10 @@
 ## Logical components
 - **Frontend:** React + TypeScript + Vite application (`frontend/`). Day 3 wires
   it to the Day 2 auth and assessment APIs through a single `fetch` client; Day 4
-  adds the authenticated onboarding form and completion view. Pages whose APIs
-  belong to later milestones show an explicit "not connected yet" state instead
-  of mock data.
+  adds the authenticated onboarding form and completion view; Day 8 connects the
+  interactive knowledge graph, diagnosis details, and diagnostic probes to the
+  Day 7 API and a read-only graph endpoint. Pages whose APIs belong to later
+  milestones show an explicit "not connected yet" state instead of mock data.
 - **API/backend:** Python + FastAPI (`backend/app/main.py`).
 - **Persistence:** SQLAlchemy + **PostgreSQL 16** via Psycopg 3 (`backend/app/database.py`, configured by `DATABASE_URL`). Day 2 supersedes the Day 1 SQLite default; SQLite is rejected at configuration time.
 - **Content:** version-controlled JSON under `backend/content/` (`graph.json`, `questions/{recursion,memoization,arrays,stack_queue,dynamic_programming,dijkstra,graphs,heaps}.json`), loaded and validated by `backend/app/content/` (`graph.py`, `questions.py`).
@@ -15,6 +16,7 @@
 - **Assessment APIs:** authenticated next-question retrieval and server-side answer submission (`backend/app/api/assessments.py`, `backend/app/services/assessment_service.py`).
 - **Onboarding API:** authenticated retrieval and upsert of self-reported learner preferences (`backend/app/api/onboarding.py`, `backend/app/services/onboarding_service.py`). Preferences are separate from BKT evidence.
 - **Diagnosis API (Day 7):** authenticated, read-only prerequisite diagnosis (`backend/app/api/diagnosis.py`, `backend/app/schemas/diagnosis.py`, adapter in `backend/app/services/diagnosis_service.py`) over the unchanged Day 5 pure engine (`backend/app/algorithms/diagnosis.py`).
+- **Knowledge graph API (Day 8):** authenticated, read-only canonical graph endpoint (`backend/app/api/knowledge_graph.py`, `backend/app/schemas/knowledge_graph.py`) serving the validated 10-KC / 9-edge graph from `load_graph()`.
 - **Pre-existing modules preserved from `title`:** the legacy learner/roadmap/resource models, routers, services, schemas, and repeated `alembic/` directory remain in the repository, but the legacy router is **no longer mounted** (see the Day 3 security follow-up below). Day 2 does not build on their diagnosis/recommendation behavior.
 - **LLM:** optional content drafting only; it must never determine correctness, BKT, diagnosis, or recommendation ranking.
 
@@ -38,6 +40,8 @@
 | Onboarding router / service / schemas | `backend/app/api/onboarding.py`, `backend/app/services/onboarding_service.py`, `backend/app/schemas/onboarding.py` |
 | Pure prerequisite diagnosis engine | `backend/app/algorithms/diagnosis.py` |
 | Diagnosis router / schemas / service adapter | `backend/app/api/diagnosis.py`, `backend/app/schemas/diagnosis.py`, `backend/app/services/diagnosis_service.py` |
+| Knowledge graph router / schemas | `backend/app/api/knowledge_graph.py`, `backend/app/schemas/knowledge_graph.py` |
+| Connected knowledge graph and diagnosis UI | `frontend/src/pages/KnowledgeGraphPage.tsx`, `frontend/src/components/knowledge-graph/`, `frontend/src/lib/diagnosis.ts` |
 | Canonical graph JSON | `backend/content/graph.json` |
 | Graph loader & DFS cycle validator | `backend/app/content/graph.py` |
 | Question JSON bank (28 items across 8 KCs: original `REC`, `MEMO`, `ARR`, `STKQ`; Day 6 diagnostic-only `DP`, `DIJK`, `GRAPH`, `HEAP`) | `backend/content/questions/` |
@@ -206,6 +210,33 @@ single correct or conflicting unclear evidence now return
 confirmed/suspected evidence triggers investigation. No diagnosis snapshots are
 stored. See `docs/requirements/day-07/` for the contract and test results.
 
+## Day 8 interactive graph and diagnosis boundary
+
+Day 8 exposes the canonical graph through authenticated `GET /api/knowledge-graph`
+(all 10 KCs, 9 edges, prerequisite -> dependent, hard/soft) and connects the
+knowledge-graph page to real diagnosis responses:
+
+1. `frontend/src/components/knowledge-graph/KnowledgeGraph.tsx` renders the
+   server graph with `@xyflow/react` (existing dependency). Longest-path layering
+   places ARR/BIGO/REC/STKQ in column 0, TREE/MEMO/GRAPH in column 1, HEAP/DP in
+   column 2, and DIJK in column 3; hard edges are solid and soft edges dashed.
+   Node states map confirmed/suspected/rejected/inconclusive/unassessed to
+   distinct styles, the target has its own marker, and `bank_missing` is shown as
+   a separate coverage limitation.
+2. Clicking a node selects it as the diagnosis target and fetches
+   `GET /api/diagnosis/{target_kc}`. Stale responses are ignored with
+   `AbortController` plus a request sequence counter. The summary keeps target
+   evidence separate from the outcome and never shows raw BKT probabilities.
+3. Recommended probes are the existing public question shape. They submit
+   through `POST /api/assessments/submit` with a fresh UUID `request_id` per
+   attempt (reused on retry, double-submit guarded). Success refreshes the
+   diagnosis and graph; 409 triggers a resync; 403 shows a learning-track message
+   without automatic target/track switching.
+
+No Day 5 diagnosis algorithm, BKT, grading, question-bank, database-schema, or
+LLM behavior changed. See `docs/requirements/day-08/` for details and test
+results.
+
 ## Schema creation and migrations
 For this MVP, FastAPI's startup lifespan calls `app.database.init_db()`, which uses
 the existing SQLAlchemy `Base.metadata.create_all` mechanism. The pre-existing
@@ -217,3 +248,8 @@ nullable deprecated columns) through the idempotent startup helper in
 `docs/architecture/adr/ADR-0003-postgres-auth-assessment.md` and
 `docs/architecture/adr/ADR-0004-learner-preferences.md` for the rationale and
 the known limitation.
+
+
+## Day 8 learner-facing UX follow-up
+
+The graph keeps its fixed longest-path layout and uses non-red evidence styling (confirmed ochre, suspected amber, rejected muted green, inconclusive neutral, unassessed grey). The selected concept's diagnosis and evidence use learner-facing names and copy; missing question banks are kept distinct from exhausted question pools. Diagnostic questions are presented one at a time in the server-recommended order. Day 8 still selects a diagnosis target on node click; immersive graph navigation and direct lesson navigation are Day 9.

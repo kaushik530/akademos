@@ -1,6 +1,73 @@
-export type MasteryStatus = 'mastered' | 'learning' | 'weak' | 'locked';
-export type Concept = { id:string; name:string; mastery:number; status:MasteryStatus; difficulty:number; x:number; y:number; prerequisites?:string[] };
-export type RoadmapItem = { id:string; title:string; meta:string; mastery:number; status:'done'|'current'|'upcoming'; time:string; description:string };
+/* ------------------------------ */
+/* Knowledge graph API contracts  */
+/* ------------------------------ */
+
+export type GraphKC = {
+  id: string;
+  name: string;
+  area: string;
+  difficulty: number;
+  difficulty_basis: string;
+  minutes: number;
+  objective: string;
+};
+
+export type GraphEdge = {
+  from: string;
+  to: string;
+  type: 'hard' | 'soft';
+  rationale: string;
+  source: string;
+  review: string;
+};
+
+export type KnowledgeGraph = {
+  kcs: GraphKC[];
+  edges: GraphEdge[];
+};
+
+/* ------------------------------ */
+/* Diagnosis API contracts        */
+/* ------------------------------ */
+
+export type DiagnosisOutcome =
+  | 'no_struggle'
+  | 'insufficient_evidence'
+  | 'root_gap_confirmed'
+  | 'suspected_root'
+  | 'target_itself';
+
+export type FindingState = 'suspected' | 'confirmed' | 'rejected' | 'inconclusive';
+
+export type DiagnosisFinding = {
+  kc_id: string;
+  state: FindingState;
+  distance: number;
+  is_soft_path: boolean;
+  path: string[];
+  reasons: string[];
+  total_answers: number;
+  correct_answers: number;
+  wrong_answers: number;
+};
+
+export type TargetEvidence = {
+  label: string;
+  total_answers: number;
+  correct_answers: number;
+  wrong_answers: number;
+};
+
+export type DiagnosisResponse = {
+  target_kc: string;
+  outcome: DiagnosisOutcome;
+  primary_root_kc: string | null;
+  target_evidence: TargetEvidence | null;
+  findings: DiagnosisFinding[];
+  recommended_probes: AssessmentQuestion[];
+  further_investigation_possible: boolean;
+  reasons: string[];
+};
 
 /* ------------------------------ */
 /* Authentication API contracts   */

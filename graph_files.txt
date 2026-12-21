@@ -1,0 +1,3845 @@
+==> ./backend/content/graph.json <==
+{
+  "kcs": [
+    {
+      "id": "ARR",
+      "name": "Arrays",
+      "area": "Linear Data Structures",
+      "difficulty": 1,
+      "difficulty_basis": "author_estimate",
+      "minutes": 25,
+      "objective": "Index contiguous sequences safely, compute bounds, and iterate over fixed-size tables."
+    },
+    {
+      "id": "BIGO",
+      "name": "Big-O / Time Complexity",
+      "area": "Algorithm Analysis",
+      "difficulty": 1,
+      "difficulty_basis": "author_estimate",
+      "minutes": 30,
+      "objective": "Determine asymptotic time and space complexity from loops, recurrence size, and state counts."
+    },
+    {
+      "id": "REC",
+      "name": "Recursion",
+      "area": "Control Flow & Problem Decomposition",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Formulate base cases, recursive transitions, and call-stack execution traces without infinite recursion."
+    },
+    {
+      "id": "STKQ",
+      "name": "Stack and Queue",
+      "area": "Linear Data Structures",
+      "difficulty": 1,
+      "difficulty_basis": "author_estimate",
+      "minutes": 25,
+      "objective": "Select LIFO or FIFO buffering and trace push/pop or enqueue/dequeue operations."
+    },
+    {
+      "id": "TREE",
+      "name": "Trees",
+      "area": "Hierarchical Data Structures",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 40,
+      "objective": "Traverse binary and general trees recursively and reason about height and subtree properties."
+    },
+    {
+      "id": "HEAP",
+      "name": "Heaps",
+      "area": "Priority Data Structures",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Maintain heap-order invariants in an array-backed complete tree for extract-min and push operations."
+    },
+    {
+      "id": "GRAPH",
+      "name": "Graphs / BFS and DFS",
+      "area": "Graph Algorithms",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 45,
+      "objective": "Represent graphs with adjacency lists and execute BFS/DFS traversals with visited tracking."
+    },
+    {
+      "id": "MEMO",
+      "name": "Memoization",
+      "area": "Dynamic Programming Foundations",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Identify overlapping recursive subproblems and cache results keyed by changing state parameters."
+    },
+    {
+      "id": "DP",
+      "name": "Dynamic Programming (coin change target)",
+      "area": "Dynamic Programming",
+      "difficulty": 3,
+      "difficulty_basis": "author_estimate",
+      "minutes": 50,
+      "objective": "Define DP states, recurrence transitions, and base cases to solve optimization problems such as coin change."
+    },
+    {
+      "id": "DIJK",
+      "name": "Dijkstra's Algorithm",
+      "area": "Graph Algorithms",
+      "difficulty": 3,
+      "difficulty_basis": "author_estimate",
+      "minutes": 45,
+      "objective": "Compute single-source shortest paths on non-negative weighted graphs using priority-queue edge relaxation."
+    }
+  ],
+  "edges": [
+    {
+      "from": "REC",
+      "to": "TREE",
+      "type": "hard",
+      "rationale": "Standard tree traversals and structural queries rely on recursive subtree decomposition.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "REC",
+      "to": "MEMO",
+      "type": "hard",
+      "rationale": "Top-down memoization wraps an existing recursive formulation with a subproblem cache.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "MEMO",
+      "to": "DP",
+      "type": "hard",
+      "rationale": "Memoizing overlapping subproblems bridges recursive search and DP state transitions.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "ARR",
+      "to": "DP",
+      "type": "hard",
+      "rationale": "DP tables index and update subproblem values stored in 1D or 2D arrays.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "ARR",
+      "to": "HEAP",
+      "type": "hard",
+      "rationale": "Binary heaps store parent-child relationships using array index arithmetic.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "STKQ",
+      "to": "GRAPH",
+      "type": "hard",
+      "rationale": "BFS uses a queue frontier and iterative DFS uses an explicit stack.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "GRAPH",
+      "to": "DIJK",
+      "type": "hard",
+      "rationale": "Dijkstra's algorithm extends graph traversal over adjacency lists with edge relaxation.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "HEAP",
+      "to": "DIJK",
+      "type": "hard",
+      "rationale": "Efficient Dijkstra implementations extract the minimum-distance frontier vertex using a min-heap.",
+      "source": "authors",
+      "review": "pending_external_review"
+    },
+    {
+      "from": "TREE",
+      "to": "HEAP",
+      "type": "soft",
+      "rationale": "Conceptual familiarity with complete binary trees supports reasoning about heap structure.",
+      "source": "authors",
+      "review": "pending_external_review"
+    }
+  ]
+}
+
+==> ./frontend/src/pages/KnowledgeGraphPage.tsx <==
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AppShell from "../components/layout/AppShell";
+import StatusPanel from "../components/ui/StatusPanel";
+import KnowledgeGraph from "../components/knowledge-graph/KnowledgeGraph";
+import DiagnosisSummary from "../components/knowledge-graph/DiagnosisSummary";
+import NodeDetails from "../components/knowledge-graph/NodeDetails";
+import DiagnosticProbes from "../components/knowledge-graph/DiagnosticProbes";
+import { ApiError, errorMessage, isAbortError } from "../services/api";
+import { fetchDiagnosis, fetchKnowledgeGraph } from "../lib/diagnosis";
+import type {
+  DiagnosisResponse,
+  GraphKC,
+  KnowledgeGraph as KnowledgeGraphData,
+} from "../types";
+
+export default function KnowledgeGraphPage() {
+  const [graph, setGraph] = useState<KnowledgeGraphData | null>(null);
+  const [graphLoading, setGraphLoading] = useState(true);
+  const [graphError, setGraphError] = useState<string | null>(null);
+
+  const [targetKc, setTargetKc] = useState<string | null>(null);
+  const [diagnosis, setDiagnosis] = useState<DiagnosisResponse | null>(null);
+  const [diagnosisLoading, setDiagnosisLoading] = useState(false);
+  const [diagnosisRefreshing, setDiagnosisRefreshing] = useState(false);
+  const [diagnosisError, setDiagnosisError] = useState<string | null>(null);
+
+  const graphAbortRef = useRef<AbortController | null>(null);
+  const diagnosisAbortRef = useRef<AbortController | null>(null);
+  const diagnosisSeqRef = useRef(0);
+  const targetKcRef = useRef<string | null>(null);
+
+  const loadGraph = useCallback(async () => {
+    graphAbortRef.current?.abort();
+    const controller = new AbortController();
+    graphAbortRef.current = controller;
+    setGraphLoading(true);
+    setGraphError(null);
+
+    try {
+      const data = await fetchKnowledgeGraph(controller.signal);
+      if (controller.signal.aborted) return;
+      setGraph(data);
+    } catch (error) {
+      if (isAbortError(error) || controller.signal.aborted) return;
+      setGraph(null);
+      setGraphError(errorMessage(error));
+    } finally {
+      if (graphAbortRef.current === controller) {
+        setGraphLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadGraph();
+    return () => {
+      graphAbortRef.current?.abort();
+      diagnosisAbortRef.current?.abort();
+    };
+  }, [loadGraph]);
+
+  const loadDiagnosis = useCallback(
+    async (kc: string, options: { refresh?: boolean } = {}): Promise<void> => {
+      diagnosisAbortRef.current?.abort();
+      const controller = new AbortController();
+      diagnosisAbortRef.current = controller;
+      const seq = diagnosisSeqRef.current + 1;
+      diagnosisSeqRef.current = seq;
+
+      if (options.refresh) {
+        setDiagnosisRefreshing(true);
+      } else {
+        setDiagnosisLoading(true);
+        setDiagnosis(null);
+      }
+      setDiagnosisError(null);
+
+      try {
+        const data = await fetchDiagnosis(kc, controller.signal);
+        if (seq !== diagnosisSeqRef.current || controller.signal.aborted) return;
+        setDiagnosis(data);
+      } catch (error) {
+        if (isAbortError(error) || controller.signal.aborted) return;
+        if (seq !== diagnosisSeqRef.current) return;
+        setDiagnosis(null);
+        if (error instanceof ApiError && error.status === 403) {
+          setDiagnosisError(
+            `${kc} is not available for your current learning track. ${error.message} Change your learning track in Preferences if you want to diagnose ${kc}.`,
+          );
+        } else {
+          setDiagnosisError(errorMessage(error));
+        }
+      } finally {
+        if (seq === diagnosisSeqRef.current) {
+          setDiagnosisLoading(false);
+          setDiagnosisRefreshing(false);
+        }
+      }
+    },
+    [],
+  );
+
+  const selectTarget = useCallback(
+    (kcId: string) => {
+      // Re-clicking the current concept keeps the existing diagnosis result.
+      if (targetKcRef.current === kcId) return;
+      targetKcRef.current = kcId;
+      setTargetKc(kcId);
+      void loadDiagnosis(kcId);
+    },
+    [loadDiagnosis],
+  );
+
+  const refreshDiagnosis = useCallback((): Promise<void> => {
+    if (!targetKc) return Promise.resolve();
+    return loadDiagnosis(targetKc, { refresh: true });
+  }, [targetKc, loadDiagnosis]);
+
+  const kcsById = useMemo(() => {
+    const map = new Map<string, GraphKC>();
+    for (const kc of graph?.kcs ?? []) map.set(kc.id, kc);
+    return map;
+  }, [graph]);
+
+  const selectedKc = targetKc ? (kcsById.get(targetKc) ?? null) : null;
+
+  return (
+    <AppShell title="Knowledge graph" eyebrow="LEARNER MODEL">
+      <div className="graph-page-head">
+        <div>
+          <h2>DSA concept map</h2>
+          <p>
+            Select a concept to diagnose its prerequisites. The graph shows how
+            concepts build on one another.
+          </p>
+        </div>
+      </div>
+
+      {graphLoading && (
+        <StatusPanel
+          variant="loading"
+          title="Loading the knowledge graph…"
+          message="The graph comes from the Akademos API, not from hardcoded browser data."
+        />
+      )}
+
+      {!graphLoading && graphError && (
+        <StatusPanel
+          variant="error"
+          title="Could not load the knowledge graph"
+          message={graphError}
+          action={
+            <button className="primary-btn" onClick={() => void loadGraph()}>
+              Try again
+            </button>
+          }
+        />
+      )}
+
+      {graph && (
+        <>
+          <div className="kg-layout">
+            <section className="kg-graph-panel" aria-label="Knowledge graph">
+              <KnowledgeGraph
+                graph={graph}
+                diagnosis={diagnosis}
+                targetKc={targetKc}
+                onSelectKc={selectTarget}
+              />
+            </section>
+
+            <aside className="kg-side">
+              {!targetKc && (
+                <StatusPanel
+                  variant="info"
+                  title="Select a concept"
+                  message="Click any concept node in the graph to use it as the diagnosis target. The diagnosis uses your saved answers from the server."
+                />
+              )}
+
+              {targetKc && diagnosisLoading && (
+                <StatusPanel
+                  variant="loading"
+                  title={`Loading diagnosis for ${targetKc}…`}
+                  message="The Akademos API computes the diagnosis from your saved answers."
+                />
+              )}
+
+              {targetKc && !diagnosisLoading && diagnosisError && (
+                <StatusPanel
+                  variant="error"
+                  title={`Could not diagnose ${targetKc}`}
+                  message={diagnosisError}
+                  action={
+                    <button
+                      className="primary-btn"
+                      onClick={() => void loadDiagnosis(targetKc)}
+                    >
+                      Try again
+                    </button>
+                  }
+                />
+              )}
+
+              {diagnosisRefreshing && (
+                <p className="kg-refreshing" role="status">
+                  Refreshing diagnosis…
+                </p>
+              )}
+
+              {diagnosis && !diagnosisLoading && (
+                <DiagnosisSummary diagnosis={diagnosis} kcsById={kcsById} />
+              )}
+
+              <NodeDetails
+                kc={selectedKc}
+                graph={graph}
+                diagnosis={diagnosis}
+                targetKc={targetKc}
+              />
+            </aside>
+          </div>
+
+          {targetKc && diagnosis && !diagnosisLoading && !diagnosisError && (
+            <section className="kg-probes-section">
+              <div className="kg-probes-head">
+                <h2>Diagnostic questions</h2>
+                <p>
+                  Answer the recommended questions to add evidence. Answers are
+                  graded on the server, then the diagnosis and graph refresh.
+                  Answer keys are never sent before you submit.
+                </p>
+              </div>
+              <DiagnosticProbes
+                targetKc={targetKc}
+                probes={diagnosis.recommended_probes}
+                onRefresh={refreshDiagnosis}
+              />
+            </section>
+          )}
+        </>
+      )}
+    </AppShell>
+  );
+}
+
+==> ./frontend/src/index.css <==
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap");
+@import "tailwindcss";
+:root {
+  --black: #000500;
+  --coffee: #362417;
+  --taupe: #92817a;
+  --cream: #f1dabf;
+  --paper: #f7f0e8;
+  --line: #ded1c5;
+  --muted: #766b65;
+  --white: #fffaf4;
+  --good: #526b52;
+  --warn: #8b5e35;
+  --bad: #6b342d;
+  font-family: "DM Sans", sans-serif;
+  color: var(--black);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-size: 20px;
+}
+.logo-mark {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--black);
+  color: var(--cream);
+  font-size: 12px;
+}
+.logo-accent {
+  font-family: "Playfair Display", serif;
+  font-style: italic;
+  font-weight: 500;
+}
+.landing {
+  min-height: 100vh;
+}
+.landing-nav {
+  height: 76px;
+  border-bottom: 1px solid rgba(54, 36, 23, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5vw;
+}
+.nav-center {
+  display: flex;
+  gap: 32px;
+  font-size: 13px;
+  color: #635951;
+}
+.nav-center a:hover {
+  color: var(--black);
+}
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-size: 13px;
+}
+.nav-cta,
+.primary-btn {
+  background: var(--black);
+  color: var(--cream);
+  padding: 12px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+}
+.nav-login {
+  color: #625851;
+}
+.hero {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 90px 5vw 110px;
+  display: grid;
+  grid-template-columns: 1fr 1.02fr;
+  gap: 70px;
+  align-items: center;
+}
+.kicker,
+.eyebrow,
+.micro {
+  font-family: "DM Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--taupe);
+  font-weight: 500;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kicker span {
+  width: 18px;
+  height: 1px;
+  background: var(--taupe);
+}
+.hero h1 {
+  font-size: clamp(48px, 6vw, 78px);
+  line-height: 0.98;
+  letter-spacing: -0.065em;
+  margin: 24px 0 24px;
+  max-width: 720px;
+}
+.hero h1 em {
+  font-family: "Playfair Display", serif;
+  font-weight: 500;
+  color: var(--coffee);
+}
+.hero-copy > p {
+  font-size: 17px;
+  line-height: 1.7;
+  color: #625850;
+  max-width: 590px;
+}
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+}
+.secondary-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 11px 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--coffee);
+}
+.hero-note {
+  margin-top: 26px;
+  font-size: 12px;
+  color: #7b7068;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.note-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--coffee);
+  border-radius: 50%;
+}
+.hero-visual {
+  background: var(--black);
+  padding: 12px;
+  box-shadow: 22px 22px 0 var(--cream);
+}
+.graph-preview {
+  border: 1px solid rgba(241, 218, 191, 0.17);
+  min-height: 500px;
+  color: var(--cream);
+}
+.preview-head {
+  height: 52px;
+  border-bottom: 1px solid rgba(241, 218, 191, 0.12);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 17px;
+  font: 10px "DM Mono";
+  letter-spacing: 0.1em;
+}
+.live {
+  color: #b6bcae;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.live i {
+  width: 6px;
+  height: 6px;
+  background: #9baa82;
+  border-radius: 50%;
+}
+.preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 155px;
+  height: 448px;
+}
+.preview-main {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(241, 218, 191, 0.08),
+    transparent 48%
+  );
+}
+.preview-main svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.preview-main path {
+  fill: none;
+  stroke: #92817a;
+  stroke-width: 1;
+  stroke-dasharray: 4 6;
+}
+.fake-node {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid rgba(241, 218, 191, 0.35);
+  background: #0b100b;
+  padding: 10px 11px;
+  font-size: 11px;
+  min-width: 138px;
+}
+.fake-node b {
+  display: block;
+  margin-top: 5px;
+  color: #b7ad9e;
+  font: 10px "DM Mono";
+}
+.n1 {
+  left: 11%;
+  top: 14%;
+}
+.n2 {
+  left: 38%;
+  top: 39%;
+  border-color: #9b7656;
+}
+.n3 {
+  left: 53%;
+  top: 69%;
+  background: #20160f;
+}
+.n4 {
+  left: 69%;
+  top: 29%;
+}
+.preview-side {
+  border-left: 1px solid rgba(241, 218, 191, 0.12);
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+}
+.preview-side span {
+  font: 9px "DM Mono";
+  letter-spacing: 0.1em;
+  color: #8e837c;
+}
+.preview-side strong {
+  font: 38px "DM Sans";
+  margin: 8px 0;
+}
+.mini-bar {
+  height: 3px;
+  background: #302922;
+}
+.mini-bar i {
+  display: block;
+  height: 100%;
+  background: var(--cream);
+}
+.preview-side small {
+  color: #8e837c;
+  line-height: 1.6;
+  margin-top: 10px;
+  font-size: 10px;
+}
+.preview-divider {
+  height: 1px;
+  background: rgba(241, 218, 191, 0.12);
+  margin: 30px 0;
+}
+.preview-side > b {
+  font-size: 13px;
+  margin-top: 10px;
+  line-height: 1.35;
+}
+.how-section {
+  border-top: 1px solid var(--line);
+  padding: 90px 5vw 100px;
+  max-width: 1280px;
+  margin: auto;
+}
+.section-intro {
+  max-width: 580px;
+}
+.section-intro h2,
+.statement h2 {
+  font-size: 42px;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  margin: 12px 0;
+}
+.section-intro p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--line);
+  margin-top: 60px;
+  border: 1px solid var(--line);
+}
+.step {
+  background: var(--paper);
+  padding: 26px;
+  min-height: 240px;
+}
+.step-num {
+  font: 10px "DM Mono";
+  color: var(--taupe);
+}
+.step-icon {
+  margin-top: 40px;
+  color: var(--coffee);
+}
+.step h3 {
+  margin: 14px 0 7px;
+  font-size: 18px;
+}
+.step p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0;
+}
+.statement {
+  background: var(--cream);
+  padding: 110px 5vw;
+  text-align: center;
+}
+.statement h2 {
+  font-size: 52px;
+}
+.statement h2 span {
+  font-family: "Playfair Display";
+  font-style: italic;
+  font-weight: 500;
+  color: var(--coffee);
+}
+.statement .secondary-btn {
+  margin-top: 24px;
+  border-color: rgba(54, 36, 23, 0.35);
+}
+/* app */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+.sidebar {
+  width: 238px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  background: var(--black);
+  color: #e9ded4;
+  padding: 24px 15px;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+}
+.side-top {
+  padding: 0 10px 35px;
+}
+.side-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.side-label {
+  font: 9px "DM Mono";
+  letter-spacing: 0.13em;
+  color: #766b65;
+  padding: 0 10px 9px;
+}
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+  border: 1px solid transparent;
+  color: #958b84;
+  font-size: 12px;
+}
+.side-link:hover {
+  color: #e9ded4;
+}
+.side-link.active {
+  background: #151914;
+  color: var(--cream);
+  border-color: #28251f;
+}
+.side-count {
+  margin-left: auto;
+  background: #362417;
+  color: var(--cream);
+  font: 9px "DM Mono";
+  padding: 3px 6px;
+}
+.side-bottom {
+  margin-top: auto;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 10px;
+  margin-bottom: 5px;
+  border-top: 1px solid #211f1b;
+}
+.profile .avatar {
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  color: var(--black);
+  font-size: 11px;
+}
+.profile div:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.profile strong {
+  font-size: 11px;
+}
+.profile span {
+  font-size: 9px;
+  color: #756c66;
+  margin-top: 2px;
+}
+.main {
+  margin-left: 238px;
+  min-height: 100vh;
+  flex: 1;
+}
+.topbar {
+  height: 62px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 34px;
+  background: rgba(247, 240, 232, 0.9);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 10px "DM Mono";
+  color: var(--taupe);
+  letter-spacing: 0.1em;
+}
+.crumb b {
+  color: var(--coffee);
+  font-weight: 500;
+}
+.crumb i {
+  font-style: normal;
+  color: #b6a99e;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.icon-btn {
+  position: relative;
+  width: 33px;
+  height: 33px;
+  border: 1px solid var(--line);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: var(--coffee);
+}
+.dot {
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  background: var(--coffee);
+  border-radius: 50%;
+}
+.new-btn {
+  border: 1px solid var(--coffee);
+  background: transparent;
+  padding: 8px 11px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 11px;
+  color: var(--coffee);
+}
+.page {
+  max-width: 1240px;
+  margin: auto;
+  padding: 38px 34px 70px;
+}
+.page-head {
+  margin-bottom: 26px;
+}
+.page-head h1 {
+  font-size: 31px;
+  letter-spacing: -0.05em;
+  margin: 5px 0 0;
+}
+.welcome-row,
+.resource-head,
+.roadmap-summary,
+.graph-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 25px;
+}
+.welcome-row h2,
+.roadmap-summary h2,
+.graph-page-head h2,
+.resource-head h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  margin: 0 0 5px;
+}
+.welcome-row p,
+.roadmap-summary p,
+.graph-page-head p,
+.resource-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.metric {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 19px;
+  min-height: 132px;
+  position: relative;
+}
+.metric-icon {
+  position: absolute;
+  right: 16px;
+  top: 17px;
+  color: var(--taupe);
+}
+.metric-icon svg {
+  width: 16px;
+}
+.metric > span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.metric > strong {
+  display: block;
+  font-size: 29px;
+  letter-spacing: -0.05em;
+  margin: 19px 0 2px;
+}
+.metric > small {
+  font-size: 10px;
+  color: var(--taupe);
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.8fr;
+  gap: 10px;
+}
+.panel {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 21px;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+}
+.panel-head h3 {
+  font-size: 16px;
+  margin: 6px 0 0;
+}
+.panel-link {
+  font-size: 11px;
+  color: var(--taupe);
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.next-card {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 18px;
+  margin-top: 20px;
+}
+.next-tag {
+  font: 9px "DM Mono";
+  color: var(--warn);
+  letter-spacing: 0.1em;
+}
+.next-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  margin: 10px 0 18px;
+}
+.next-title h2 {
+  font-size: 21px;
+  margin: 0 0 5px;
+  letter-spacing: -0.03em;
+}
+.next-title p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+}
+.big-mastery {
+  font: 28px "DM Mono";
+  color: var(--coffee);
+}
+.progress {
+  height: 5px;
+  background: #e4d9cf;
+  overflow: hidden;
+}
+.progress span {
+  height: 100%;
+  display: block;
+  background: var(--coffee);
+}
+.progress.thin {
+  height: 3px;
+}
+.next-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 17px;
+}
+.next-foot > span {
+  font-size: 10px;
+  color: var(--taupe);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.compact-roadmap {
+  margin-top: 8px;
+}
+.compact-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.compact-index {
+  font: 10px "DM Mono";
+  color: var(--taupe);
+}
+.compact-item div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.compact-item strong {
+  font-size: 12px;
+}
+.compact-item small {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 3px;
+}
+.compact-item > span:last-child {
+  font: 10px "DM Mono";
+  color: var(--taupe);
+}
+.mini-graph {
+  height: 245px;
+  margin: 18px 0;
+  position: relative;
+  background: #f4ebe2;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.mini-node {
+  position: absolute;
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 9px 10px;
+  font-size: 10px;
+  box-shadow: 3px 3px 0 #e8dace;
+}
+.mini-node span {
+  display: block;
+  color: var(--taupe);
+  font: 9px "DM Mono";
+  margin-top: 3px;
+}
+.mini-node.a {
+  left: 13%;
+  top: 18%;
+}
+.mini-node.b {
+  left: 42%;
+  top: 42%;
+  border-color: #9c7758;
+}
+.mini-node.c {
+  left: 61%;
+  top: 67%;
+  background: #fbf0e3;
+}
+.mini-node.d {
+  left: 67%;
+  top: 24%;
+}
+.mini-line {
+  position: absolute;
+  height: 1px;
+  background: #b6a79b;
+  transform-origin: left center;
+}
+.l1 {
+  width: 160px;
+  left: 30%;
+  top: 31%;
+  transform: rotate(23deg);
+}
+.l2 {
+  width: 110px;
+  left: 51%;
+  top: 55%;
+  transform: rotate(25deg);
+}
+.graph-summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--muted);
+}
+.graph-summary span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.graph-summary i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.g-good {
+  background: var(--taupe);
+}
+.g-warn {
+  background: #9c7758;
+}
+.g-bad {
+  background: var(--coffee);
+}
+.graph-summary b {
+  font: 9px "DM Mono";
+  color: var(--coffee);
+}
+.schedule-panel {
+  margin-top: 10px;
+}
+.muted {
+  color: var(--taupe);
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  margin-top: 18px;
+}
+.day {
+  height: 72px;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: var(--paper);
+}
+.day span {
+  font: 8px "DM Mono";
+  color: var(--taupe);
+}
+.day b {
+  font-size: 17px;
+  margin: 3px;
+}
+.day i {
+  font-size: 9px;
+  color: var(--taupe);
+  font-style: normal;
+}
+.day.done {
+  background: #ece5dd;
+}
+.day.current {
+  border-color: var(--coffee);
+  box-shadow: inset 0 -3px var(--coffee);
+}
+.day.off {
+  opacity: 0.45;
+}
+/* roadmap */
+.roadmap-summary {
+  align-items: center;
+}
+.roadmap-summary-stats {
+  display: flex;
+  gap: 17px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.roadmap-summary-stats span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.adaptive-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  background: #eee4da;
+  margin-bottom: 26px;
+}
+.note-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: var(--coffee);
+  color: var(--cream);
+}
+.adaptive-note div:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.adaptive-note strong {
+  font-size: 11px;
+}
+.adaptive-note span {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.roadmap-list {
+  max-width: 850px;
+}
+.roadmap-item {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 10px;
+}
+.road-line {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.road-node {
+  width: 27px;
+  height: 27px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  display: grid;
+  place-items: center;
+  font: 9px "DM Mono";
+  z-index: 1;
+}
+.roadmap-item.current .road-node {
+  background: var(--coffee);
+  border-color: var(--coffee);
+  color: var(--cream);
+}
+.road-stem {
+  width: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.road-card {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 18px;
+  margin-bottom: 12px;
+}
+.road-card-head {
+  display: flex;
+  justify-content: space-between;
+}
+.road-card h3 {
+  font-size: 16px;
+  margin: 5px 0;
+}
+.road-card p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 650px;
+}
+.badge {
+  font: 9px "DM Mono";
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  height: max-content;
+  text-transform: uppercase;
+}
+.badge.warn {
+  border-color: #cdb092;
+  color: var(--warn);
+  background: #f8efe6;
+}
+.road-meta {
+  display: flex;
+  gap: 15px;
+  font-size: 9px;
+  color: var(--taupe);
+  margin: 15px 0 7px;
+}
+.road-meta span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.road-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 9px;
+  color: var(--taupe);
+}
+.text-btn {
+  border: 0;
+  background: transparent;
+  color: var(--coffee);
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.roadmap-item.current .road-card {
+  border-color: #bba187;
+}
+.roadmap-item.done .road-card {
+  opacity: 0.7;
+}
+/* graph */
+.graph-page-head {
+  align-items: center;
+}
+.graph-legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.graph-legend span {
+  font-size: 9px;
+  color: var(--muted);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.lg {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--taupe);
+}
+.lg.learning {
+  background: #a47d5b;
+}
+.lg.weak {
+  background: var(--coffee);
+}
+.lg.locked {
+  background: #cfc3b9;
+}
+.graph-wrap {
+  height: 650px;
+  border: 1px solid var(--line);
+  background: #f8f1ea;
+}
+.graph-node {
+  min-width: 160px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 9px 11px;
+  box-shadow: 3px 3px 0 #e8dace;
+}
+.graph-node.weak {
+  border-color: #9b7656;
+}
+.graph-node.locked {
+  opacity: 0.55;
+}
+.graph-node-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 8px "DM Mono";
+  color: var(--taupe);
+  margin-bottom: 7px;
+}
+.graph-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--taupe);
+}
+.weak .graph-dot {
+  background: var(--coffee);
+}
+.graph-node strong {
+  font-size: 11px;
+}
+.graph-mastery {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+}
+.graph-mastery .progress {
+  flex: 1;
+}
+.graph-mastery b {
+  font: 9px "DM Mono";
+  font-weight: 500;
+  color: var(--taupe);
+}
+/* progress/resources/learn */
+.progress-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.8fr;
+  gap: 10px;
+}
+.chart-panel {
+  min-height: 390px;
+}
+.chart {
+  height: 290px;
+  margin-top: 22px;
+}
+.mastery-row {
+  margin-top: 21px;
+}
+.mastery-row > div {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+.mastery-row b {
+  font: 9px "DM Mono";
+}
+.resource-grid {
+  display: grid;
+  gap: 9px;
+}
+.resource-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.resource-icon {
+  width: 38px;
+  height: 38px;
+  background: var(--cream);
+  display: grid;
+  place-items: center;
+  color: var(--coffee);
+}
+.resource-card h3 {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.resource-card p {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0;
+}
+.resource-status {
+  margin-left: auto;
+  font: 9px "DM Mono";
+  color: var(--good);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.resource-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--good);
+}
+.learn-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 780px) 250px;
+  gap: 35px;
+}
+.learn-content {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 38px 45px;
+}
+.session-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 10px;
+  color: var(--taupe);
+}
+.session-meta span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.learn-content h2 {
+  font-size: 35px;
+  letter-spacing: -0.05em;
+  margin: 25px 0 12px;
+}
+.lead {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #5e554f;
+}
+.lesson-block {
+  border-top: 1px solid var(--line);
+  margin-top: 35px;
+  padding-top: 25px;
+}
+.lesson-block h3 {
+  font-size: 20px;
+  margin: 9px 0;
+}
+.lesson-block > p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #655b54;
+}
+.lesson-block code {
+  background: var(--cream);
+  padding: 2px 5px;
+}
+.example {
+  border-left: 2px solid var(--coffee);
+  background: #f4ebe2;
+  padding: 15px;
+  margin-top: 20px;
+}
+.example span {
+  font: 9px "DM Mono";
+  color: var(--taupe);
+}
+.example strong {
+  display: block;
+  font: 15px "DM Mono";
+  margin: 8px 0;
+}
+.example p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+}
+.learn-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+}
+.session-card,
+.insight-card {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 18px;
+}
+.session-card > strong {
+  display: block;
+  font-size: 26px;
+  margin: 12px 0;
+}
+.session-card small {
+  display: block;
+  color: var(--taupe);
+  font-size: 9px;
+  margin-top: 7px;
+}
+.session-list {
+  margin-top: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 10px;
+  color: var(--taupe);
+}
+.session-list span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.session-list i {
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--taupe);
+  border-radius: 50%;
+}
+.session-list .active {
+  color: var(--coffee);
+}
+.session-list .active i {
+  background: var(--coffee);
+  border-color: var(--coffee);
+}
+.insight-card {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  background: var(--cream);
+  border-color: #dfc7af;
+}
+.insight-card svg {
+  flex: none;
+}
+.insight-card strong {
+  font-size: 10px;
+}
+.insight-card p {
+  font-size: 9px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 5px 0 0;
+}
+/* onboarding */
+.onboarding {
+  min-height: 100vh;
+}
+.onboard-head {
+  height: 72px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  padding: 0 5vw;
+}
+.stepper {
+  display: flex;
+  gap: 30px;
+  margin: auto;
+}
+.stepper-item {
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.stepper-item span {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.stepper-item.active {
+  color: var(--coffee);
+}
+.stepper-item.active span {
+  border-color: var(--coffee);
+  background: var(--coffee);
+  color: var(--cream);
+}
+.stepper-item.done span {
+  background: var(--taupe);
+  border-color: var(--taupe);
+  color: white;
+}
+.save {
+  font: 9px "DM Mono";
+  color: var(--taupe);
+}
+.onboard-main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 70px 30px;
+}
+.onboard-intro {
+  text-align: center;
+  max-width: 650px;
+  margin: auto;
+}
+.onboard-intro h1 {
+  font-size: 44px;
+  letter-spacing: -0.05em;
+  margin: 12px 0;
+}
+.onboard-intro p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.onboard-card {
+  margin: 45px auto 0;
+  max-width: 700px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 30px;
+}
+.onboard-card label {
+  display: block;
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.big-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--coffee);
+  background: transparent;
+  padding: 13px 0;
+  font-size: 25px;
+  outline: none;
+  color: var(--black);
+}
+.suggestions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.suggestions span {
+  font-size: 10px;
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  color: var(--muted);
+}
+.choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.choice {
+  position: relative;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 17px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.choice.selected {
+  border-color: var(--coffee);
+  background: #f0e3d5;
+}
+.choice-icon {
+  width: 34px;
+  height: 34px;
+  background: var(--cream);
+  display: grid;
+  place-items: center;
+}
+.choice-check {
+  position: absolute;
+  right: 13px;
+  color: var(--coffee);
+}
+.choice strong {
+  font-size: 12px;
+}
+.level-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.level {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 12px;
+  gap: 13px;
+}
+.level > span {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+  font: 10px "DM Mono";
+}
+.level div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.level strong {
+  font-size: 12px;
+}
+.level small {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.level.selected {
+  border-color: var(--coffee);
+  background: #f0e3d5;
+}
+.schedule-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.number-field {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--coffee);
+}
+.number-field input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 30px;
+  padding: 8px 0;
+  outline: 0;
+}
+.number-field span {
+  font: 10px "DM Mono";
+  color: var(--taupe);
+}
+.availability {
+  grid-column: 1/-1;
+}
+.days {
+  display: flex;
+  gap: 7px;
+}
+.days button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font: 10px "DM Mono";
+  color: var(--muted);
+}
+.days button.on {
+  background: var(--coffee);
+  border-color: var(--coffee);
+  color: var(--cream);
+}
+.upload-zone {
+  border: 1px dashed #bba99a;
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #f7efe7;
+}
+.upload-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--cream);
+  display: grid;
+  place-items: center;
+  margin-bottom: 5px;
+}
+.upload-zone strong {
+  font-size: 13px;
+}
+.upload-zone span {
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.onboard-foot {
+  border-top: 1px solid var(--line);
+  margin-top: 30px;
+  padding-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.onboard-section {
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+.onboard-section:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.section-head p {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+  text-align: right;
+}
+.onboard-card .micro {
+  display: block;
+}
+.fixed-subject {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--coffee);
+  background: #f0e3d5;
+  padding: 14px;
+}
+.subject-icon {
+  width: 34px;
+  height: 34px;
+  background: var(--cream);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.fixed-subject strong {
+  display: block;
+  font-size: 12px;
+}
+.fixed-subject small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.fixed-subject .badge {
+  margin-left: auto;
+}
+.choice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.choice-copy small {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.goal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.goal-chip {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 9px 12px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.goal-chip.on {
+  background: var(--coffee);
+  border-color: var(--coffee);
+  color: var(--cream);
+}
+.goal-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.field-hint {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.field-error {
+  font-size: 11px;
+  color: var(--bad);
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.onboard-error {
+  margin-top: 18px;
+  border: 1px solid #d6b8ad;
+  background: #fbf1ec;
+  color: var(--bad);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+.onboard-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.onboard-actions .primary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.save-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 46ch;
+}
+.level {
+  cursor: pointer;
+}
+.level svg {
+  color: var(--coffee);
+  flex: none;
+}
+.days {
+  flex-wrap: wrap;
+}
+.saved-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #b6c4b3;
+  background: #eef3ec;
+  color: var(--good);
+  padding: 12px 14px;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.summary-row {
+  background: var(--white);
+  padding: 14px;
+}
+.summary-row span {
+  display: block;
+  font: 9px "DM Mono";
+  color: var(--taupe);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.summary-row strong {
+  display: block;
+  font-size: 13px;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.summary-row-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 700px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .section-head p {
+    text-align: left;
+  }
+}
+/* assessment */
+.assessment {
+  min-height: 100vh;
+  background: var(--black);
+  color: var(--cream);
+}
+.assessment-head {
+  height: 70px;
+  border-bottom: 1px solid #27241f;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5vw;
+}
+.assessment-head .logo {
+  color: var(--cream);
+}
+.assessment-head > span {
+  font: 9px "DM Mono";
+  color: #8c827a;
+}
+.assessment > main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 100px 30px;
+}
+.assessment-kicker {
+  font: 10px "DM Mono";
+  letter-spacing: 0.1em;
+  color: #9d9289;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.assessment-progress {
+  height: 2px;
+  background: #28241f;
+  margin: 22px 0 55px;
+}
+.assessment-progress span {
+  display: block;
+  height: 100%;
+  background: var(--cream);
+}
+.assessment h1 {
+  font-size: 38px;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  max-width: 680px;
+}
+.answer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 35px;
+}
+.answer {
+  background: #0b100b;
+  border: 1px solid #302a25;
+  color: var(--cream);
+  padding: 17px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.answer span {
+  width: 25px;
+  height: 25px;
+  border: 1px solid #514940;
+  display: grid;
+  place-items: center;
+  font: 9px "DM Mono";
+  color: #9c9187;
+}
+.answer.selected {
+  border-color: var(--cream);
+  background: #17120e;
+}
+.answer-next {
+  margin-top: 24px;
+}
+.answer:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.assessment-result {
+  min-height: 100vh;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px;
+}
+.result-mark {
+  width: 58px;
+  height: 58px;
+  background: var(--coffee);
+  color: var(--cream);
+  display: grid;
+  place-items: center;
+  margin-bottom: 25px;
+}
+.assessment-result h1 {
+  font-size: 42px;
+  letter-spacing: -0.05em;
+  max-width: 650px;
+  margin: 12px 0;
+}
+.assessment-result p {
+  max-width: 550px;
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 13px;
+}
+.result-card {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 22px 60px;
+  margin: 25px 0;
+}
+.result-card span {
+  font: 9px "DM Mono";
+  color: var(--taupe);
+}
+.result-card strong {
+  display: block;
+  font-size: 42px;
+  margin: 5px;
+}
+.result-delta {
+  font: 9px "DM Mono";
+  color: var(--good);
+}
+@media (max-width: 950px) {
+  .nav-center {
+    display: none;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    padding-top: 60px;
+  }
+  .hero-visual {
+    max-width: 720px;
+  }
+  .steps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sidebar {
+    width: 190px;
+  }
+  .main {
+    margin-left: 190px;
+  }
+  .dashboard-grid,
+  .progress-grid,
+  .learn-layout {
+    grid-template-columns: 1fr;
+  }
+  .metric-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stepper {
+    gap: 12px;
+  }
+  .stepper-item {
+    font-size: 8px;
+  }
+  .stepper-item:not(.active):not(.done) {
+    font-size: 0;
+  }
+  .stepper-item:not(.active):not(.done) span {
+    font-size: 9px;
+  }
+}
+@media (max-width: 680px) {
+  .landing-nav {
+    padding: 0 20px;
+  }
+  .nav-login {
+    display: none;
+  }
+  .hero {
+    padding: 55px 20px;
+  }
+  .hero h1 {
+    font-size: 47px;
+  }
+  .how-section {
+    padding: 65px 20px;
+  }
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .statement {
+    padding: 70px 20px;
+  }
+  .statement h2 {
+    font-size: 36px;
+  }
+  .sidebar {
+    width: 64px;
+    padding: 20px 8px;
+  }
+  .sidebar .logo span:not(.logo-mark),
+  .side-label,
+  .side-link span,
+  .profile div,
+  .profile > svg {
+    display: none;
+  }
+  .side-top {
+    padding: 0 10px 30px;
+  }
+  .side-link {
+    justify-content: center;
+  }
+  .main {
+    margin-left: 64px;
+  }
+  .topbar {
+    padding: 0 15px;
+  }
+  .new-btn {
+    font-size: 0;
+    padding: 8px;
+  }
+  .page {
+    padding: 28px 15px;
+  }
+  .metric-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .welcome-row,
+  .resource-head,
+  .roadmap-summary,
+  .graph-page-head {
+    align-items: start;
+    gap: 15px;
+    flex-direction: column;
+  }
+  .week {
+    gap: 3px;
+  }
+  .day {
+    height: 60px;
+  }
+  .choice-grid {
+    grid-template-columns: 1fr;
+  }
+  .onboard-head {
+    padding: 0 15px;
+  }
+  .onboard-head .logo {
+    margin-right: auto;
+  }
+  .stepper {
+    margin: 0;
+  }
+  .save {
+    display: none;
+  }
+  .onboard-main {
+    padding: 55px 15px;
+  }
+  .onboard-intro h1 {
+    font-size: 35px;
+  }
+  .onboard-card {
+    margin-top: 30px;
+    padding: 20px;
+  }
+  .schedule-grid {
+    grid-template-columns: 1fr;
+  }
+  .availability {
+    grid-column: auto;
+  }
+  .graph-wrap {
+    height: 540px;
+  }
+  .learn-content {
+    padding: 25px;
+  }
+  .assessment > main {
+    padding: 70px 20px;
+  }
+  .assessment h1 {
+    font-size: 30px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Day 3 — shared async states, auth guards, assessment feedback       */
+/* ------------------------------------------------------------------ */
+.status-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 16px 18px;
+  margin: 18px 0;
+  text-align: left;
+}
+.status-icon {
+  color: var(--coffee);
+  display: grid;
+  place-items: center;
+  padding-top: 1px;
+}
+.status-copy strong {
+  display: block;
+  font-size: 12px;
+}
+.status-copy p {
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin-top: 4px;
+  max-width: 70ch;
+}
+.status-action {
+  margin-left: auto;
+}
+.status-panel.error {
+  border-color: #d6b8ad;
+  background: #fbf1ec;
+}
+.status-panel.error .status-icon {
+  color: var(--bad);
+}
+.status-panel.loading .status-icon {
+  color: var(--taupe);
+}
+.status-spinner {
+  animation: status-spin 1s linear infinite;
+}
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.app-state {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 30px;
+}
+.app-state .status-panel {
+  max-width: 540px;
+}
+.mastery-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge.good {
+  border-color: #b6c4b3;
+  color: var(--good);
+  background: #eef3ec;
+}
+.badge.dark {
+  background: var(--coffee);
+  border-color: var(--coffee);
+  color: var(--cream);
+}
+.panel-copy {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 6px 0 16px;
+  max-width: 680px;
+}
+.sidebar-logout {
+  width: 100%;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.preview-note {
+  font: 9px "DM Mono";
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  padding: 8px 14px 0;
+}
+.onboard-placeholder strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.onboard-placeholder ul {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.onboard-placeholder ul:last-child {
+  margin-bottom: 0;
+}
+
+/* dark assessment surfaces */
+.assessment .primary-btn {
+  background: var(--cream);
+  color: var(--black);
+}
+.assessment .secondary-btn {
+  border-color: #514940;
+  color: var(--cream);
+}
+.question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 28px 0 14px;
+}
+.question-tag {
+  font: 9px "DM Mono";
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9d9289;
+  border: 1px solid #302a25;
+  padding: 5px 7px;
+}
+.typed-answer {
+  margin-top: 30px;
+}
+.typed-answer label {
+  display: block;
+  font: 9px "DM Mono";
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9d9289;
+  margin-bottom: 8px;
+}
+.typed-answer input {
+  width: 100%;
+  background: #0b100b;
+  border: 1px solid #302a25;
+  color: var(--cream);
+  padding: 16px;
+  font-size: 13px;
+}
+.typed-answer input:focus {
+  outline: none;
+  border-color: var(--cream);
+}
+.typed-answer input:disabled {
+  opacity: 0.5;
+}
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.answer-actions .primary-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.assessment-error {
+  margin-top: 20px;
+  border: 1px solid #6b342d;
+  background: #1a0f0d;
+  color: #f0c9c2;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+.assessment-note {
+  margin-top: 18px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #c9b9aa;
+}
+.feedback-card {
+  margin-top: 30px;
+  border: 1px solid #302a25;
+  background: #0b100b;
+  padding: 24px;
+}
+.feedback-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #201c18;
+}
+.feedback-verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.feedback-verdict.correct {
+  color: #b9cdb4;
+}
+.feedback-verdict.incorrect {
+  color: #d8a79f;
+}
+.feedback-block {
+  margin-top: 18px;
+}
+.feedback-block p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #e2d6ca;
+}
+.assessment .status-panel {
+  background: #0b100b;
+  border-color: #302a25;
+}
+.assessment .status-copy strong {
+  color: var(--cream);
+}
+.assessment .status-copy p {
+  color: #9d9289;
+}
+.assessment .status-panel.error {
+  background: #1a0f0d;
+  border-color: #6b342d;
+}
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 22px;
+}
+/* Day 4 redesign: learning track + target date */
+.domain-soon {
+  margin-top: 8px;
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--muted);
+}
+.level-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.level-soon {
+  display: inline-block;
+  margin-left: 8px;
+  font: 9px "DM Mono";
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.date-field input {
+  font-size: 16px;
+}
+.summary-note {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ */
+/* Day 8 — interactive knowledge graph and diagnosis                   */
+/* ------------------------------------------------------------------ */
+.kg-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
+  gap: 14px;
+  align-items: start;
+}
+.kg-graph-panel {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 12px;
+}
+.kg-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kg-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.kg-toolbar .kg-legend {
+  flex: 1 1 320px;
+}
+.kg-reset-btn {
+  padding: 6px 10px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.kg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  font-size: 9px;
+  color: var(--muted);
+}
+.kg-legend .kg-tag {
+  margin-right: 1px;
+}
+.kg-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.kg-legend-note {
+  color: var(--taupe);
+}
+.kg-line {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--coffee);
+}
+.kg-line.soft {
+  border-top: 2px dashed var(--taupe);
+}
+.kg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b3a8a0;
+  display: inline-block;
+}
+.kg-dot.confirmed {
+  background: #8a2f24;
+}
+.kg-dot.suspected {
+  background: #a16207;
+}
+.kg-dot.rejected {
+  background: #526b52;
+}
+.kg-dot.inconclusive {
+  background: #766b65;
+}
+.kg-dot.unassessed {
+  background: #b3a8a0;
+}
+.kg-dot.target {
+  background: var(--coffee);
+  box-shadow: 0 0 0 2px var(--cream), 0 0 0 3px var(--coffee);
+}
+.kg-canvas {
+  height: 430px;
+  border: 1px solid var(--line);
+  background: #f8f1ea;
+}
+.kg-hint {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0;
+}
+.kg-node {
+  width: 192px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-left: 4px solid #b3a8a0;
+  padding: 8px 10px;
+  box-shadow: 3px 3px 0 #e8dace;
+  cursor: grab;
+}
+.kg-node:active {
+  cursor: grabbing;
+}
+.kg-node.state-confirmed {
+  border-left-color: #8a2f24;
+  background: #fbf1ec;
+}
+.kg-node.state-suspected {
+  border-left-color: #a16207;
+  background: #fbf4e8;
+}
+.kg-node.state-rejected {
+  border-left-color: #526b52;
+  background: #eef3ec;
+}
+.kg-node.state-inconclusive {
+  border-left-color: #766b65;
+}
+.kg-node.state-unassessed {
+  border-left-color: #b3a8a0;
+  opacity: 0.82;
+}
+.kg-node.target {
+  border-color: var(--coffee);
+  border-left-color: var(--coffee);
+}
+.kg-node.selected {
+  box-shadow: 0 0 0 2px var(--coffee), 3px 3px 0 #e8dace;
+}
+.kg-node.primary-root {
+  border-top-color: #8a2f24;
+  border-right-color: #8a2f24;
+  border-bottom-color: #8a2f24;
+}
+.kg-node-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+  font: 8px "DM Mono";
+  color: var(--taupe);
+}
+.kg-node-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b3a8a0;
+}
+.kg-node.state-confirmed .kg-node-dot {
+  background: #8a2f24;
+}
+.kg-node.state-suspected .kg-node-dot {
+  background: #a16207;
+}
+.kg-node.state-rejected .kg-node-dot {
+  background: #526b52;
+}
+.kg-node.state-inconclusive .kg-node-dot {
+  background: #766b65;
+}
+.kg-node.state-target .kg-node-dot {
+  background: var(--coffee);
+}
+.kg-node-name {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--coffee);
+}
+.kg-node-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.kg-tag {
+  display: inline-block;
+  font: 8px "DM Mono";
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  padding: 1px 4px;
+  color: var(--muted);
+  background: var(--paper);
+}
+.kg-tag.target-tag {
+  border-color: var(--coffee);
+  color: var(--coffee);
+}
+.kg-tag.foundation-tag {
+  border-color: var(--taupe);
+  color: var(--coffee);
+  background: var(--paper);
+  font-weight: 600;
+}
+.kg-tag.root-tag {
+  border-color: #8a2f24;
+  color: #8a2f24;
+  background: #fbf1ec;
+  font-weight: 700;
+}
+.kg-tag.limit-tag {
+  border-color: #b9a48a;
+  color: #7c5b32;
+  background: #f6ecdc;
+  white-space: normal;
+  line-height: 1.4;
+  text-align: left;
+}
+.kg-node .react-flow__handle {
+  width: 6px;
+  height: 6px;
+  background: var(--taupe);
+  border: 1px solid var(--white);
+}
+.kg-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.kg-side .status-panel {
+  margin: 0;
+}
+.kg-refreshing {
+  margin: 0;
+  font: 9px "DM Mono";
+  color: var(--muted);
+}
+.kg-card {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 15px 16px;
+}
+.kg-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kg-card h3 {
+  font-size: 16px;
+  margin: 8px 0 2px;
+}
+.kg-card p {
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--coffee);
+  margin: 6px 0 0;
+}
+.kg-card .kg-muted,
+.kg-muted {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+.kg-strong {
+  font-weight: 600;
+}
+.kg-outcome {
+  margin-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.kg-outcome p {
+  margin-top: 7px;
+}
+.kg-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.kg-evidence-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+.kg-note {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+.kg-reasons {
+  margin: 7px 0 0;
+  padding-left: 16px;
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.kg-findings {
+  list-style: none;
+  margin: 9px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.kg-finding {
+  border: 1px solid var(--line);
+  border-left: 3px solid #b3a8a0;
+  background: var(--paper);
+  padding: 8px 10px;
+}
+.kg-finding.state-confirmed {
+  border-left-color: #8a2f24;
+}
+.kg-finding.state-suspected {
+  border-left-color: #a16207;
+}
+.kg-finding.state-rejected {
+  border-left-color: #526b52;
+}
+.kg-finding.state-inconclusive {
+  border-left-color: #766b65;
+}
+.kg-finding-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+.kg-finding-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 5px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.kg-path {
+  font-size: 10px;
+  color: var(--taupe);
+  margin-top: 4px;
+}
+.kg-reason-list {
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.kg-inline-list {
+  margin: 7px 0 0;
+  padding-left: 16px;
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: var(--coffee);
+}
+.kg-limit-note {
+  margin-top: 8px;
+  border: 1px dashed #b9a48a;
+  background: #f6ecdc;
+  color: #7c5b32;
+  font-size: 10px;
+  line-height: 1.6;
+  padding: 7px 9px;
+}
+.kg-probes-section {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 16px 18px;
+}
+.kg-probes-head h2 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+.kg-probes-head p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0;
+  max-width: 80ch;
+}
+.kg-probes {
+  margin-top: 12px;
+}
+.kg-probe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.kg-probe {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 11px 13px;
+}
+.kg-probe.active {
+  border-color: var(--coffee);
+  background: var(--white);
+}
+.kg-probe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+.kg-probe-stem {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--coffee);
+  margin: 7px 0 0;
+}
+.kg-probe-body {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+.kg-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kg-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--coffee);
+  padding: 10px 12px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.kg-option span {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font: 9px "DM Mono";
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.kg-option.selected {
+  border-color: var(--coffee);
+  background: var(--cream);
+}
+.kg-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.kg-typed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kg-typed label {
+  font: 9px "DM Mono";
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kg-typed input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--coffee);
+  padding: 11px 12px;
+  font-size: 12px;
+}
+.kg-typed input:focus {
+  outline: none;
+  border-color: var(--coffee);
+}
+.kg-typed input:disabled {
+  opacity: 0.5;
+}
+.assessment-error.kg-submit-error {
+  border-color: #d6b8ad;
+  background: #fbf1ec;
+  color: var(--bad);
+}
+.kg-feedback {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--good);
+  background: var(--white);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.kg-feedback.incorrect {
+  border-left-color: var(--bad);
+}
+.kg-feedback-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.kg-feedback-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--good);
+}
+.kg-feedback.incorrect .kg-feedback-verdict {
+  color: var(--bad);
+}
+.kg-feedback p {
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--coffee);
+  margin: 7px 0 0;
+}
+@media (max-width: 1080px) {
+  .kg-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+==> ./frontend/src/components/knowledge-graph/KnowledgeGraph.tsx <==
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Background,
+  Controls,
+  Handle,
+  MarkerType,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useNodesState,
+  useReactFlow,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import type { Edge, Node, NodeProps } from "@xyflow/react";
+import type {
+  DiagnosisFinding,
+  DiagnosisResponse,
+  FindingState,
+  GraphEdge,
+  GraphKC,
+  KnowledgeGraph as KnowledgeGraphData,
+} from "../../types";
+import {
+  computeGraphLayout,
+  edgeKey,
+  findingStateDisplay,
+  pathToEdgePairs,
+  questionAvailability,
+  questionAvailabilityDisplay,
+} from "../../lib/diagnosis";
+import type { QuestionAvailability } from "../../lib/diagnosis";
+
+type NodeVisualState = FindingState | "unassessed" | "target";
+
+type KcNodeData = {
+  kc: GraphKC;
+  state: NodeVisualState;
+  isTarget: boolean;
+  isFoundation: boolean;
+  isMainArea: boolean;
+  questionAvailability: QuestionAvailability;
+  answerCount: number;
+  softPath: boolean;
+};
+
+type KcFlowNode = Node<KcNodeData, "kc">;
+
+const STATE_COLORS: Record<NodeVisualState, string> = {
+  confirmed: "#8a2f24",
+  suspected: "#a16207",
+  rejected: "#526b52",
+  inconclusive: "#766b65",
+  unassessed: "#b3a8a0",
+  target: "#362417",
+};
+
+const HARD_EDGE_COLOR = "#6b5d55";
+const SOFT_EDGE_COLOR = "#9a8b82";
+
+function KcNode({ data, selected }: NodeProps<KcFlowNode>) {
+  const stateText = data.isTarget
+    ? "Selected topic"
+    : findingStateDisplay(
+        data.state === "target" ? "unassessed" : data.state,
+        data.answerCount,
+      ).short;
+  const availability = questionAvailabilityDisplay(data.questionAvailability);
+
+  return (
+    <div
+      className={`kg-node state-${data.state}${selected || data.isTarget ? " selected" : ""}${
+        data.isTarget ? " target" : ""
+      }${data.isMainArea ? " primary-root" : ""}`}
+      data-kc={data.kc.id}
+    >
+      <Handle type="target" position={Position.Left} />
+      <div className="kg-node-top">
+        <span className="kg-node-dot" />
+        <span className="kg-node-id">{data.kc.id}</span>
+        {data.isTarget && <span className="kg-tag target-tag">TARGET</span>}
+        {data.isFoundation && <span className="kg-tag foundation-tag">FOUNDATION</span>}
+        {data.isMainArea && (
+          <span className="kg-tag root-tag">MAIN AREA TO WORK ON</span>
+        )}
+      </div>
+      <strong className="kg-node-name">{data.kc.name}</strong>
+      <div className="kg-node-state">
+        <span>{stateText}</span>
+        {data.softPath && <span className="kg-tag">SOFT PATH</span>}
+        {availability && (
+          <span className="kg-tag limit-tag">{availability.text}</span>
+        )}
+      </div>
+      <Handle type="source" position={Position.Right} />
+    </div>
+  );
+}
+
+const nodeTypes = { kc: KcNode };
+
+type HighlightedEdge = { state: FindingState };
+
+function buildHighlightedEdges(
+  diagnosis: DiagnosisResponse | null,
+  targetKc: string | null,
+): Map<string, HighlightedEdge> {
+  const highlighted = new Map<string, HighlightedEdge>();
+  if (!diagnosis || !targetKc || diagnosis.target_kc !== targetKc) return highlighted;
+
+  const selectedFinding = diagnosis.findings.find((finding) => finding.kc_id === targetKc);
+  if (selectedFinding) {
+    for (const [from, to] of pathToEdgePairs(selectedFinding.path)) {
+      highlighted.set(edgeKey(from, to), { state: selectedFinding.state });
+    }
+    return highlighted;
+  }
+
+  if (diagnosis.primary_root_kc) {
+    const rootFinding = diagnosis.findings.find(
+      (finding) => finding.kc_id === diagnosis.primary_root_kc,
+    );
+    if (rootFinding) {
+      for (const [from, to] of pathToEdgePairs(rootFinding.path)) {
+        highlighted.set(edgeKey(from, to), { state: rootFinding.state });
+      }
+    }
+  }
+  return highlighted;
+}
+
+function buildKcNodeData({
+  kc,
+  finding,
+  isTarget,
+  isFoundation,
+  isMainArea,
+}: {
+  kc: GraphKC;
+  finding: DiagnosisFinding | undefined;
+  isTarget: boolean;
+  isFoundation: boolean;
+  isMainArea: boolean;
+}): KcNodeData {
+  const state: NodeVisualState = isTarget
+    ? "target"
+    : finding
+      ? finding.state
+      : "unassessed";
+
+  return {
+    kc,
+    state,
+    isTarget,
+    isFoundation,
+    isMainArea,
+    questionAvailability: questionAvailability(finding),
+    answerCount: finding?.total_answers ?? 0,
+    softPath: finding?.is_soft_path ?? false,
+  };
+}
+
+function buildInitialNodes(
+  graph: KnowledgeGraphData,
+  layout: ReturnType<typeof computeGraphLayout>,
+  diagnosis: DiagnosisResponse | null,
+  targetKc: string | null,
+  foundationIds: Set<string>,
+): KcFlowNode[] {
+  const findingsByKc = new Map(
+    (diagnosis?.findings ?? []).map((finding) => [finding.kc_id, finding]),
+  );
+
+  return graph.kcs.map((kc) => {
+    const position = layout[kc.id] ?? { x: 0, y: 0, column: 0 };
+    return {
+      id: kc.id,
+      type: "kc",
+      position: { x: position.x, y: position.y },
+      draggable: true,
+      connectable: false,
+      selectable: true,
+      selected: targetKc === kc.id,
+      data: buildKcNodeData({
+        kc,
+        finding: findingsByKc.get(kc.id),
+        isTarget: targetKc === kc.id,
+        isFoundation: foundationIds.has(kc.id),
+        isMainArea: diagnosis?.primary_root_kc === kc.id,
+      }),
+    };
+  });
+}
+
+function KnowledgeGraphCanvas({
+  graph,
+  diagnosis,
+  targetKc,
+  onSelectKc,
+}: {
+  graph: KnowledgeGraphData;
+  diagnosis: DiagnosisResponse | null;
+  targetKc: string | null;
+  onSelectKc: (kcId: string) => void;
+}) {
+  const activeDiagnosis =
+    diagnosis && targetKc && diagnosis.target_kc === targetKc ? diagnosis : null;
+
+  const layout = useMemo(
+    () => computeGraphLayout(graph.kcs, graph.edges),
+    [graph.kcs, graph.edges],
+  );
+
+  // Structural roots are derived from the canonical graph, never from learner evidence.
+  const foundationIds = useMemo(() => {
+    const withIncoming = new Set(graph.edges.map((edge) => edge.to));
+    return new Set(
+      graph.kcs.filter((kc) => !withIncoming.has(kc.id)).map((kc) => kc.id),
+    );
+  }, [graph.kcs, graph.edges]);
+
+  const kcsById = useMemo(
+    () => new Map(graph.kcs.map((kc) => [kc.id, kc])),
+    [graph.kcs],
+  );
+
+  const [initialNodes] = useState(() =>
+    buildInitialNodes(graph, layout, activeDiagnosis, targetKc, foundationIds),
+  );
+  const [nodes, setNodes, onNodesChange] = useNodesState<KcFlowNode>(initialNodes);
+
+  // Keep diagnosis-driven node data in sync without touching controlled positions.
+  useEffect(() => {
+    const findingsByKc = new Map(
+      (activeDiagnosis?.findings ?? []).map((finding) => [finding.kc_id, finding]),
+    );
+
+    setNodes((currentNodes) =>
+      currentNodes.map((node) => {
+        const kc = kcsById.get(node.id);
+        if (!kc) return node;
+        return {
+          ...node,
+          draggable: true,
+          connectable: false,
+          selected: targetKc === node.id,
+          data: buildKcNodeData({
+            kc,
+            finding: findingsByKc.get(node.id),
+            isTarget: targetKc === node.id,
+            isFoundation: foundationIds.has(node.id),
+            isMainArea: activeDiagnosis?.primary_root_kc === node.id,
+          }),
+        };
+      }),
+    );
+  }, [activeDiagnosis, targetKc, foundationIds, kcsById, setNodes]);
+
+  const { fitView } = useReactFlow();
+  const [fitViewRequest, setFitViewRequest] = useState(0);
+
+  useEffect(() => {
+    if (fitViewRequest === 0) return;
+    const frame = requestAnimationFrame(() => {
+      void fitView({ padding: 0.18 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [fitViewRequest, fitView]);
+
+  const resetLayout = useCallback(() => {
+    setNodes((currentNodes) =>
+      currentNodes.map((node) => {
+        const position = layout[node.id];
+        if (!position) return node;
+        return {
+          ...node,
+          position: { x: position.x, y: position.y },
+        };
+      }),
+    );
+    setFitViewRequest((request) => request + 1);
+  }, [layout, setNodes]);
+
+  const edges = useMemo<Edge[]>(() => {
+    const highlighted = buildHighlightedEdges(activeDiagnosis, targetKc);
+
+    return graph.edges.map((edge: GraphEdge) => {
+      const key = edgeKey(edge.from, edge.to);
+      const highlight = highlighted.get(key);
+      const isSoft = edge.type === "soft";
+      const stroke = highlight
+        ? STATE_COLORS[highlight.state]
+        : isSoft
+          ? SOFT_EDGE_COLOR
+          : HARD_EDGE_COLOR;
+
+      return {
+        id: key,
+        source: edge.from,
+        target: edge.to,
+        type: "smoothstep",
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: 18,
+          height: 18,
+          color: stroke,
+        },
+        style: {
+          stroke,
+          strokeWidth: highlight ? 2.6 : 1.6,
+          strokeDasharray: isSoft ? "6 5" : undefined,
+        },
+      };
+    });
+  }, [graph.edges, activeDiagnosis, targetKc]);
+
+  return (
+    <div className="kg-wrap">
+      <div className="kg-toolbar">
+        <div className="kg-legend" aria-label="Graph legend">
+          <span>
+            <i className="kg-line hard" /> Hard prerequisite
+          </span>
+          <span>
+            <i className="kg-line soft" /> Soft prerequisite
+          </span>
+          <span>
+            <i className="kg-dot confirmed" /> Needs practice
+          </span>
+          <span>
+            <i className="kg-dot suspected" /> Possible difficulty
+          </span>
+          <span>
+            <i className="kg-dot rejected" /> No gap detected
+          </span>
+          <span>
+            <i className="kg-dot inconclusive" /> Not enough evidence
+          </span>
+          <span>
+            <i className="kg-dot unassessed" /> Not checked for this diagnosis
+          </span>
+          <span>
+            <i className="kg-dot target" /> Target
+          </span>
+          <span>
+            <i className="kg-tag foundation-tag">FOUNDATION</i> No prerequisite edges
+          </span>
+          <span>
+            <i className="kg-tag root-tag">MAIN AREA TO WORK ON</i> Diagnosis primary root
+          </span>
+          <span className="kg-legend-note">
+            Question-bank availability is separate from learner evidence.
+          </span>
+        </div>
+        <button
+          type="button"
+          className="secondary-btn kg-reset-btn"
+          onClick={resetLayout}
+        >
+          Reset Layout
+        </button>
+      </div>
+
+      <div className="kg-canvas">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onNodeClick={(_event, node) => onSelectKc(node.id)}
+          fitView
+          fitViewOptions={{ padding: 0.18 }}
+          minZoom={0.4}
+          maxZoom={1.8}
+          nodesDraggable
+          nodesConnectable={false}
+          elementsSelectable
+          selectNodesOnDrag={false}
+          proOptions={{ hideAttribution: true }}
+        >
+          <Background gap={22} size={1} color="#d8c9bb" />
+          <Controls showInteractive={false} />
+        </ReactFlow>
+      </div>
+      <p className="kg-hint">
+        Drag a node to reposition it. Drag empty canvas to pan. Use the controls or
+        scroll to zoom. Click a concept node to diagnose it as the target concept.
+      </p>
+    </div>
+  );
+}
+
+export default function KnowledgeGraph({
+  graph,
+  diagnosis,
+  targetKc,
+  onSelectKc,
+}: {
+  graph: KnowledgeGraphData;
+  diagnosis: DiagnosisResponse | null;
+  targetKc: string | null;
+  onSelectKc: (kcId: string) => void;
+}) {
+  return (
+    <ReactFlowProvider>
+      <KnowledgeGraphCanvas
+        graph={graph}
+        diagnosis={diagnosis}
+        targetKc={targetKc}
+        onSelectKc={onSelectKc}
+      />
+    </ReactFlowProvider>
+  );
+}
+
+==> ./frontend/src/components/knowledge-graph/NodeDetails.tsx <==
+import Badge from "../ui/Badge";
+import type { DiagnosisResponse, GraphKC, KnowledgeGraph } from "../../types";
+import {
+  displayPath,
+  findingReasonText,
+  findingStateDisplay,
+  questionAvailability,
+  questionAvailabilityDisplay,
+} from "../../lib/diagnosis";
+
+export default function NodeDetails({
+  kc,
+  graph,
+  diagnosis,
+  targetKc,
+}: {
+  kc: GraphKC | null;
+  graph: KnowledgeGraph;
+  diagnosis: DiagnosisResponse | null;
+  targetKc: string | null;
+}) {
+  if (!kc) {
+    return (
+      <div className="kg-card">
+        <span className="micro">About this topic</span>
+        <p className="kg-muted">
+          Select a concept node to see its details and diagnosis status.
+        </p>
+      </div>
+    );
+  }
+
+  const kcsById = new Map(graph.kcs.map((item) => [item.id, item]));
+  const nameOf = (id: string) => kcsById.get(id)?.name ?? id;
+
+  const prerequisites = graph.edges.filter((edge) => edge.to === kc.id);
+  const dependents = graph.edges.filter((edge) => edge.from === kc.id);
+
+  const relevantDiagnosis =
+    diagnosis && targetKc && diagnosis.target_kc === targetKc && kc.id !== targetKc
+      ? diagnosis.findings.find((finding) => finding.kc_id === kc.id)
+      : undefined;
+  const availability = questionAvailability(relevantDiagnosis);
+  const availabilityDisplay = questionAvailabilityDisplay(availability);
+  const stateDisplay = relevantDiagnosis
+    ? findingStateDisplay(
+        relevantDiagnosis.state,
+        relevantDiagnosis.total_answers,
+      )
+    : null;
+
+  return (
+    <div className="kg-card kg-details">
+      <div className="kg-card-head">
+        <span className="micro">About this topic</span>
+        <Badge tone="neutral">{kc.id}</Badge>
+      </div>
+      <h3>{kc.name}</h3>
+      <p className="kg-muted">{kc.area}</p>
+      <p>{kc.objective}</p>
+      <p className="kg-muted">Difficulty {kc.difficulty}</p>
+      <p className="kg-muted">Estimated study time: about {kc.minutes} minutes</p>
+
+      <div className="kg-section">
+        <span className="micro">What you should know first</span>
+        {prerequisites.length === 0 ? (
+          <p className="kg-muted">
+            You can start here. No earlier topics are required in the current concept map.
+          </p>
+        ) : (
+          <ul className="kg-inline-list">
+            {prerequisites.map((edge) => (
+              <li key={`${edge.from}-${edge.to}`}>
+                <strong>{nameOf(edge.from)}</strong>{" "}
+                <span className="kg-tag">
+                  {edge.type === "hard" ? "Required background" : "Helpful background"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="kg-section">
+        <span className="micro">Topics that build on this</span>
+        {dependents.length === 0 ? (
+          <p className="kg-muted">No topics build on this one in the graph.</p>
+        ) : (
+          <ul className="kg-inline-list">
+            {dependents.map((edge) => (
+              <li key={`${edge.from}-${edge.to}`}>
+                <strong>{nameOf(edge.to)}</strong>{" "}
+                <span className="kg-tag">
+                  {edge.type === "hard" ? "Required background" : "Helpful background"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {diagnosis && kc.id !== targetKc && (
+        <div className="kg-section">
+          <span className="micro">Status for {diagnosis.target_kc}</span>
+          {relevantDiagnosis && stateDisplay ? (
+            <>
+              <div className="kg-evidence-row">
+                <Badge tone={stateDisplay.tone}>{stateDisplay.text}</Badge>
+                {relevantDiagnosis.is_soft_path && <Badge tone="neutral">Soft path</Badge>}
+              </div>
+              <p className="kg-path">Path: {displayPath(relevantDiagnosis.path)}</p>
+              <p className="kg-muted">
+                Answers: {relevantDiagnosis.total_answers} · Correct:{" "}
+                {relevantDiagnosis.correct_answers} · Wrong: {relevantDiagnosis.wrong_answers}
+              </p>
+              {relevantDiagnosis.reasons.length > 0 && (
+                <ul className="kg-reasons">
+                  {relevantDiagnosis.reasons.map((reason) => (
+                    <li key={reason}>
+                      {findingReasonText(reason, relevantDiagnosis)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {availabilityDisplay && (
+                <p className="kg-limit-note">
+                  {availabilityDisplay.text}
+                  {availability === "empty"
+                    ? " Its gap state cannot be confirmed from answers."
+                    : ""}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="kg-muted">Not checked for this diagnosis.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+==> ./frontend/package.json <==
+{
+  "name": "akademos-frontend",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@tanstack/react-query": "^5.90.2",
+    "@xyflow/react": "^12.8.6",
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-router-dom": "^7.9.4",
+    "recharts": "^3.2.1",
+    "tailwindcss": "^4.3.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.14",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^5.0.4",
+    "typescript": "~5.9.3",
+    "vite": "^7.1.7"
+  }
+}

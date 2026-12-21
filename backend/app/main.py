@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.assessments import router as assessments_router
 from app.api.auth import router as auth_router
 from app.api.diagnosis import router as diagnosis_router
+from app.api.knowledge_graph import router as knowledge_graph_router
 from app.api.onboarding import router as onboarding_router
 from app.database import init_db
 
@@ -48,6 +49,7 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(assessments_router, prefix="/api")
 app.include_router(onboarding_router, prefix="/api")
 app.include_router(diagnosis_router, prefix="/api")
+app.include_router(knowledge_graph_router, prefix="/api")
 
 
 @app.get("/health")
