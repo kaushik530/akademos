@@ -17,6 +17,7 @@ KC_KEYS = {
     "difficulty_basis",
     "minutes",
     "objective",
+    "cross_cutting",
 }
 EDGE_KEYS = {"from", "to", "type", "rationale", "source", "review"}
 
@@ -45,6 +46,8 @@ def test_authenticated_learner_receives_canonical_graph(client, user_factory):
     assert len(body["kcs"]) == 10
     assert len(body["edges"]) == 9
     assert [kc["id"] for kc in body["kcs"]] == [kc.id for kc in graph.kcs]
+    assert body["stages"] == [stage.model_dump() for stage in graph.stages]
+    assert body["kcs"][3]["cross_cutting"] is True
     assert [
         {"from": edge.from_kc, "to": edge.to_kc, "type": edge.type}
         for edge in graph.edges
@@ -70,13 +73,13 @@ def test_graph_contains_all_expected_edges(client, user_factory):
     assert edges == {
         ("REC", "TREE"): "hard",
         ("REC", "MEMO"): "hard",
-        ("MEMO", "DP"): "hard",
-        ("ARR", "DP"): "hard",
-        ("ARR", "HEAP"): "hard",
         ("STKQ", "GRAPH"): "hard",
+        ("ARR", "HEAP"): "hard",
         ("GRAPH", "DIJK"): "hard",
-        ("HEAP", "DIJK"): "hard",
         ("TREE", "HEAP"): "soft",
+        ("ARR", "DP"): "soft",
+        ("MEMO", "DP"): "soft",
+        ("HEAP", "DIJK"): "soft",
     }
 
     # Every edge direction is prerequisite -> dependent.

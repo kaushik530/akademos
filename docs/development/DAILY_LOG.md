@@ -419,3 +419,78 @@ Append one dated entry per work session. Record only verified facts.
 - **Blocked / not done:** Headless browser walkthrough was not rerun during this follow-up. The prior Day 8 30/30 result remains historical verification, not a fresh result.
 - **Known issues left open:** BIGO and TREE have no questions; the immersive full-viewport graph, collapsible sidebar and concept-to-lesson navigation are Day 9 work.
 - **Next session:** Day 9 — immersive Knowledge Graph workspace and lesson navigation.
+
+
+### 2026-12-21 — Day 9 implementation (parallel-agent integration)
+
+- **Starting checkpoint:** committed Day 8 `0cc9996` on `feat/day08-diagnosis-frontend`; the main worktree was clean before the swarm began.
+- **Agent setup:** four independent OpenCode sessions using the working `Muse Ember 1.1 Free` model, each in a separate Git worktree:
+  - Shell/sidebar: `feat/day09-shell`.
+  - Graph workspace/investigation: `feat/day09-graph`.
+  - Concept library/routes: `feat/day09-library`.
+  - Assessment investigation entry: `feat/day09-assessment`.
+  - Integration: `feat/day09-immersive-learning-graph`.
+- **Model availability:** Claude Code was installed but not authenticated. Gemini 3.1 Pro Preview was listed but Google returned a zero free-tier quota. Muse Ember 1.1 returned a successful smoke-test response and was used for all four agents.
+- **Implemented in isolated Day 9 integration worktree:**
+  - AppShell supports default/workspace modes, a desktop sidebar toggle and a mobile overlay drawer with backdrop, Escape and navigation-close behaviour. Sidebar Learn points to `/learn`.
+  - Knowledge Graph uses a full workspace layout and keeps the canonical graph data/layout. Normal node selection opens `/learn/:conceptId`; ordinary curriculum mode does not call diagnosis. Nodes remain fixed, keyboard-operable, and the normal legend is structural only.
+  - Graph viewport and last-opened concept are stored in a versioned, learner-scoped sessionStorage record. The graph navigation state returns the learner to the previous graph history entry.
+  - Diagnosis is an explicit `?investigate=KC_ID` mode. The query target is validated against the loaded graph before diagnosis; diagnosis components are lazy-loaded and are not rendered in ordinary curriculum mode.
+  - The existing Day 8 summary/probe flow is retained in investigation mode.
+  - Protected `/learn` displays the canonical concept library from the graph API. `/learn/:conceptId` shows real concept metadata and graph-derived prerequisites/dependents with an honest lesson-not-connected state; invalid IDs show a not-found state. The generic assessment CTA was removed.
+  - Assessment feedback exposes a secondary investigation action only after an incorrect answer labelled `needs_practice` or `unclear`; it navigates only after an explicit learner click.
+  - Product Brief and README were rewritten to describe the learning-first, DSA-only MVP without claiming that planned features already exist. Day 9 requirements, acceptance criteria and out-of-scope documents were added.
+- **Verification performed on the integrated worktree:**
+  - `./node_modules/.bin/tsc -b --noEmit` — passed.
+  - `vite build --outDir ../validation-dist` — passed (JS 549.86 kB; CSS 71.09 kB; lazy diagnosis chunks emitted; non-blocking >500 kB chunk warning).
+  - `git diff --check` — passed.
+  - The integration build reused the existing Linux native optional packages via symlinks inside the ignored integration worktree node_modules. No packages were installed or upgraded.
+- **Verified after implementation:** 172 backend tests passed; integrated TypeScript and Vite production build passed; Chromium walkthrough covered all 10 concept routes, concept library, unknown concept, investigation valid/invalid paths, assessment evidence gating and handoff, desktop/tablet/mobile sidebar, graph context restore, and Enter/Space node activation. No runtime exceptions were observed. See `docs/requirements/day-09/verification-report.md`.
+- **Repository safety:** no Day 9 commit was made. The original Day 8 branch remains unchanged. The integrated patch was copied into the primary checkout on new branch `feat/day09-immersive-graph`; agent worktrees remain under the ignored `.agent-worktrees/` directory for review.
+- **Known limitations:** the main frontend JS bundle remains above Vite's 500 kB warning threshold. Full lesson content, lesson API, guided learning, recommendations, Roadmap generation and dashboard/progress/resource integration remain later milestones.
+- **Final manual checks completed:** Preferences display, sidebar navigation, logout/session clearing, React Flow canvas pan, zoom in/out, Fit View, tablet investigation layout, graph and concept-page error/retry paths, ordered diagnostic probe interaction, network-failure retry with the same UUID, 409 resynchronisation, and Fundamentals-track 403 messaging. All Day 9 acceptance criteria are checked in `docs/requirements/day-09/acceptance-criteria.md`; evidence is in `verification-report.md`.
+
+
+### 2026-12-22 — Day 9 curriculum graph redesign (single-worktree implementation)
+
+- **Approach:** Implemented directly on `feat/day09-immersive-graph`. No agents, deployment, commit, or changes outside the project.
+- **Curriculum model:**
+  - Added four validated curriculum stages: Concrete foundations; Reasoning and structural models; Specialized structures and techniques; Applied algorithms.
+  - Big-O is introduced after concrete foundations, marked cross-cutting, and deliberately has no prerequisite edges.
+  - Revised the nine relationships to five required and four helpful. Helpful routes include Arrays/Memoization to DP and Heap to Dijkstra; these are not gates.
+  - The API now serves KC cross-cutting metadata and stage definitions alongside the graph.
+  - Diagnosis now preserves uncertainty when only a helpful path has evidence; optional links cannot be reported as required root causes.
+- **Frontend:**
+  - Replaced the prior fixed topological row map with a stage-band graph canvas using the canonical API relationships only.
+  - Added a restrained cream/ink/olive visual language, explicit solid/dashed legend, Graph/List view switch, concept inspector, relationship rationales, and explicit View concept / Investigate actions.
+  - Selecting a concept keeps the learner on the graph and updates the inspector; diagnosis stays deliberate and lazy-loaded.
+  - Big-O is shown separately as a cross-cutting card without connection handles or edges.
+- **Progression limitation:** Stage bands are curriculum groupings, not enforced completion locks. Lesson publication, guided/reassessment coverage, learner activity state, and validated evidence thresholds are not ready to support honest hard locks.
+- **Verification:**
+  - Full backend suite after updating old expectations: **172 passed, 1 Starlette/httpx deprecation warning**.
+  - Focused staged graph/diagnosis suite: **57 passed** before the final additional graph-validator tests.
+  - Frontend `tsc -b --noEmit`: passed.
+  - Vite production build: passed; existing >500 kB JS chunk warning remains.
+  - `git diff --check`: passed before the final added graph tests and documentation updates; rerun final check before sign-off.
+  - Live authenticated desktop browser screenshot confirms staged graph, 5 required links, 4 helpful links, Big-O without edges, and the concept inspector. The backend had to be restarted to load its new schema after the first stale-process 500 response.
+- **Still to verify:** rerun the new graph-stage validator tests and full suite; rerun final typecheck/build/diff check; confirm node selection, Graph/List toggle and investigation action against refreshed browser state; mobile visual QA remains outstanding.
+
+
+### 2026-12-22 — Day 9 curriculum graph v2 final verification
+
+- The final full backend suite (including stage-partition validation and cross-cutting-edge rejection tests) passed: **175 passed, 1 existing Starlette/httpx deprecation warning**.
+- Final frontend TypeScript check passed.
+- Final Vite production build passed (main JS 556.49 kB, CSS 84.45 kB; existing >500 kB main chunk warning).
+- `git diff --check` passed after the roadmap whitespace correction.
+- Authenticated desktop browser rendering was visually checked after the graph spacing and edge-routing refinements. The visible graph uses only the canonical nine relationships; Big-O is offset in its own cross-cutting slot.
+- A Playwright interaction walkthrough was prepared but Desktop Commander requires user approval for the command because it creates and cleans up a disposable QA learner. It has not been executed or counted as passed. Physical pointer QA and mobile QA remain open.
+- Stage completion locking remains intentionally unimplemented until published lessons, learner activity state, full question coverage and validated evidence thresholds exist.
+
+- Follow-up after initial Day 9 v2 entry: Playwright was run with a mocked auth/graph/diagnosis API (no test account or DB writes). 17 browser UI assertions passed, including graph rendering, selection/inspector, Graph/List, explicit diagnosis and mocked 403, closing investigation, concept route, 390px List fallback and absence of runtime exceptions. Browser screenshots were visually inspected. The earlier note that pointer/mobile UI checks were outstanding is superseded by this result.
+
+### 2026-12-22 — Day 9 consolidation, verification and checkpoint
+
+- **Consolidation:** Reviewed all five separate Day 9 task worktrees against the primary `feat/day09-immersive-graph` implementation. The active branch already contained the current graph, inspector, concept library and full shell implementation; the older graph/library/shell variants conflicted with the approved interaction and navigation design and were not imported. Carried over the assessment KC label detail (`primary_kc`) from the assessment task diff.
+- **Repository safety:** Saved binary patches and untracked-file archives for the primary checkout and all five task worktrees under `/tmp/akademos-day09-backup/` before cleanup. Kept the current Day 9 branch and left Day 8, Day 10 and `main` branches untouched.
+- **Verification:** Full backend suite: **175 passed**, 1 existing Starlette/httpx deprecation warning. Frontend TypeScript check and Vite production build passed. `git diff --check` passed. The existing main JavaScript chunk size warning (>500 kB) remains non-blocking.
+- **Checkpoint:** The consolidated Day 9 implementation was committed on `feat/day09-immersive-graph`. Redundant local Day 9 worktrees and their corresponding local branches were removed after backup and review.

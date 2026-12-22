@@ -34,13 +34,13 @@ def test_canonical_graph_loads_with_exact_10_kcs_and_9_edges():
     expected_edges = {
         ("REC", "TREE", "hard"),
         ("REC", "MEMO", "hard"),
-        ("MEMO", "DP", "hard"),
-        ("ARR", "DP", "hard"),
-        ("ARR", "HEAP", "hard"),
         ("STKQ", "GRAPH", "hard"),
+        ("ARR", "HEAP", "hard"),
         ("GRAPH", "DIJK", "hard"),
-        ("HEAP", "DIJK", "hard"),
         ("TREE", "HEAP", "soft"),
+        ("ARR", "DP", "soft"),
+        ("MEMO", "DP", "soft"),
+        ("HEAP", "DIJK", "soft"),
     }
     actual_edges = {(e.from_kc, e.to_kc, e.type) for e in graph.edges}
     assert actual_edges == expected_edges
@@ -124,3 +124,38 @@ def test_graph_rejects_direct_and_indirect_cycles():
     })
     with pytest.raises(GraphValidationError, match="Directed cycle detected.*REC"):
         validate_graph_data(raw_indirect)
+
+
+
+def test_curriculum_stages_partition_all_kcs_and_big_o_is_cross_cutting():
+    graph = load_graph()
+    staged = [kc_id for stage in graph.stages for kc_id in stage.kcs]
+    assert len(staged) == len(set(staged)) == len(graph.kcs)
+    assert set(staged) == graph.kc_ids
+    assert [stage.id for stage in graph.stages] == [1, 2, 3, 4]
+    assert [kc.id for kc in graph.kcs if kc.cross_cutting] == ["BIGO"]
+    assert not any(
+        edge.from_kc == "BIGO" or edge.to_kc == "BIGO"
+        for edge in graph.edges
+    )
+
+
+def test_graph_rejects_kc_missing_from_curriculum_stages():
+    raw = _raw_canonical_graph()
+    raw["stages"][1]["kcs"].remove("TREE")
+    with pytest.raises(GraphValidationError, match="include every KC exactly once"):
+        validate_graph_data(raw)
+
+
+def test_graph_rejects_cross_cutting_kc_as_prerequisite_endpoint():
+    raw = _raw_canonical_graph()
+    raw["edges"].append({
+        "from": "BIGO",
+        "to": "HEAP",
+        "type": "soft",
+        "rationale": "Cross-cutting analytical skill must not be a direct edge.",
+        "source": "test",
+        "review": "test",
+    })
+    with pytest.raises(GraphValidationError, match="Cross-cutting KCs cannot"):
+        validate_graph_data(raw)

@@ -126,9 +126,13 @@ def test_incorrect_target_triggers_investigation():
     assert result.outcome == OUTCOME_TARGET_ITSELF
 
 
-def test_explicit_target_struggle_overrides():
+def test_explicit_target_struggle_with_only_helpful_evidence_stays_inconclusive():
     result = diagnose(GRAPH, "DP", evidence={"MEMO": ev("MEMO", "WW")}, target_struggle=True)
-    assert result.outcome == OUTCOME_ROOT_GAP_CONFIRMED
+    # Memoization is helpful for DP, but not a mandatory prerequisite.
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert result.finding_for("MEMO").state == STATE_CONFIRMED
+    assert result.finding_for("MEMO").is_soft_path
+    assert result.primary_root is None
 
 
 # 5/6/7/8. Suspected / multiple / confirmed / rejected prerequisites.
@@ -161,12 +165,15 @@ def test_confirmed_gap_dp_walkthrough():
         evidence={"DP": target_wrong(), "MEMO": ev("MEMO", "WW"), "ARR": ev("ARR", "CC"), "REC": ev("REC", "CC")},
         probe_pool=POOL,
     )
-    assert result.outcome == OUTCOME_ROOT_GAP_CONFIRMED
-    assert result.primary_root == "MEMO"
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert result.primary_root is None
     assert result.finding_for("MEMO").state == STATE_CONFIRMED
-    # REC is the deeper prerequisite behind MEMO and is rejected, not a root.
+    assert result.finding_for("MEMO").is_soft_path
+    # REC is a required prerequisite of MEMO, but the full path to DP is helpful,
+    # so it must not be promoted to a required root for DP.
     assert result.finding_for("REC").state == STATE_REJECTED
     assert result.finding_for("REC").distance == 2
+    assert result.finding_for("REC").is_soft_path
     assert result.finding_for("REC").path == ("DP", "MEMO", "REC")
 
 
@@ -181,10 +188,13 @@ def test_deeper_confirmed_prerequisite_is_named_root():
         },
         probe_pool=POOL,
     )
-    assert result.outcome == OUTCOME_ROOT_GAP_CONFIRMED
-    # REC (distance 2) explains MEMO (distance 1); the deeper root is primary.
-    assert result.primary_root == "REC"
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    # A confirmed optional path is informative, but cannot become a required root.
+    assert result.primary_root is None
     assert result.finding_for("MEMO").state == STATE_CONFIRMED
+    assert result.finding_for("MEMO").is_soft_path
+    assert result.finding_for("REC").state == STATE_CONFIRMED
+    assert result.finding_for("REC").is_soft_path
 
 
 def test_rejected_gap_looks_solid():
@@ -224,9 +234,11 @@ def test_dijkstra_soft_path_does_not_block_and_missing_bank_is_honest():
     assert "bank_missing" in result.finding_for("GRAPH").reasons
     tree = result.finding_for("TREE")
     assert tree is not None and tree.is_soft_path and tree.state == STATE_INCONCLUSIVE
-    # Suspected hard HEAP is the actionable root; GRAPH stays inconclusive in findings.
-    assert result.outcome == OUTCOME_SUSPECTED_ROOT
-    assert result.primary_root == "HEAP"
+    # HEAP is a useful implementation route, not a required Dijkstra prerequisite.
+    # GRAPH is the required path and remains inconclusive, so optional suspicion
+    # must not override the missing hard-path evidence.
+    assert result.outcome == OUTCOME_INSUFFICIENT_EVIDENCE
+    assert result.primary_root is None
 
 
 def test_soft_suspicion_only_named_when_hard_paths_resolve():
@@ -271,6 +283,7 @@ def test_cyclic_hand_built_graph_raises():
             {"id": kc, "name": kc, "area": "x", "difficulty": 1, "minutes": 10, "objective": "o"}
             for kc in ("A", "B", "C")
         ],
+        "stages": [{"id": 1, "title": "Stage", "description": "Description", "kcs": ["A", "B", "C"]}],
         "edges": [
             {"from": "A", "to": "B", "type": "hard", "rationale": "r", "source": "s", "review": "r"},
             {"from": "B", "to": "C", "type": "hard", "rationale": "r", "source": "s", "review": "r"},

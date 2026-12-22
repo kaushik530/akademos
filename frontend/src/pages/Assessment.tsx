@@ -166,6 +166,11 @@ export default function Assessment() {
 
   const hasOptions = question?.format === "mcq" && Array.isArray(question.options);
   const hasAnswer = hasOptions ? selectedId !== null : typedAnswer.trim().length > 0;
+  const showInvestigationAction =
+    result !== null &&
+    result.correct === false &&
+    (result.label === "needs_practice" || result.label === "unclear") &&
+    Boolean(question?.primary_kc);
 
   if (phase === "done") {
     return (
@@ -334,6 +339,26 @@ export default function Assessment() {
               <span className="micro">EXPLANATION</span>
               <p>{result.explanation}</p>
             </div>
+
+            {showInvestigationAction && question && (
+              <div className="feedback-block">
+                <p>
+                  You can optionally explore whether difficulties with earlier topics may be
+                  contributing, without assuming a root cause has been confirmed.
+                </p>
+                <button
+                  className="secondary-btn"
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/knowledge-graph?investigate=${encodeURIComponent(question.primary_kc)}`,
+                    )
+                  }
+                >
+                  Explore possible prerequisite difficulties <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
 
             <div className="answer-actions">
               {result.next === "done" ? (

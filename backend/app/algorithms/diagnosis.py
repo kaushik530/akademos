@@ -449,6 +449,10 @@ def diagnose(
     inconclusive_hard = [
         f for f in findings if f.state == STATE_INCONCLUSIVE and not f.is_soft_path
     ]
+    soft_only_unresolved = [
+        f for f in findings
+        if f.is_soft_path and f.state in (STATE_CONFIRMED, STATE_INCONCLUSIVE)
+    ]
 
     def deepest(findings_group: list[GapFinding]) -> GapFinding:
         return min(findings_group, key=lambda f: (-f.distance, f.kc_id))
@@ -464,8 +468,14 @@ def diagnose(
         # A soft-only suspicion never overrides unresolved hard evidence.
         outcome = OUTCOME_INSUFFICIENT_EVIDENCE
     elif suspected_soft:
+        # A suspected helpful relationship can suggest a review topic, but it
+        # is never promoted to a confirmed prerequisite root.
         outcome = OUTCOME_SUSPECTED_ROOT
         primary_root = deepest(suspected_soft).kc_id
+    elif soft_only_unresolved:
+        # Optional background links cannot establish that the target itself
+        # is the only issue; leave the result inconclusive instead.
+        outcome = OUTCOME_INSUFFICIENT_EVIDENCE
     else:
         outcome = OUTCOME_TARGET_ITSELF
 

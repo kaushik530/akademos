@@ -253,3 +253,22 @@ the known limitation.
 ## Day 8 learner-facing UX follow-up
 
 The graph keeps its fixed longest-path layout and uses non-red evidence styling (confirmed ochre, suspected amber, rejected muted green, inconclusive neutral, unassessed grey). The selected concept's diagnosis and evidence use learner-facing names and copy; missing question banks are kept distinct from exhausted question pools. Diagnostic questions are presented one at a time in the server-recommended order. Day 8 still selects a diagnosis target on node click; immersive graph navigation and direct lesson navigation are Day 9.
+
+
+## Day 9 curriculum graph and concept inspector (2026-12-22 update)
+
+The Day 9 graph workspace now separates curriculum stages from direct prerequisite relationships.
+
+1. The canonical `backend/content/graph.json` contains 10 KCs, 4 curriculum stages and 9 directed edges. The stages group the recommended learning sequence; they do not imply that every concept in one stage is a prerequisite of every concept in the next.
+2. Five edges are marked required and four are marked helpful. Required relationships follow the current authored scope: REC -> TREE, REC -> MEMO, STKQ -> GRAPH, ARR -> HEAP, GRAPH -> DIJK. Helpful routes are TREE -> HEAP, ARR -> DP, MEMO -> DP, and HEAP -> DIJK. The source/review metadata records these as an internal design review, not external peer approval.
+3. BIGO is introduced after concrete foundations, is marked `cross_cutting`, and has no direct prerequisite edges. The content validator rejects any direct graph edge with a cross-cutting KC as an endpoint. It remains an analysis skill to revisit across later lessons, not a node that blocks the rest of the graph.
+4. Authenticated `GET /api/knowledge-graph` now returns KC metadata (including `cross_cutting`), stage definitions and edge rationales/types. The Pydantic loader verifies sequential stage IDs, complete one-stage-per-KC coverage, valid edge endpoints, no direct edges to cross-cutting KCs, and DAG acyclicity.
+5. The Knowledge Graph UI renders stage bands, node cards and the real API edges only. Solid lines represent required relationships; dashed lines are helpful routes and are explicitly not gates. A Graph/List toggle shares a selected concept and right-side inspector. Selecting a node does not navigate or automatically request diagnosis.
+6. The inspector shows the selected KC's objective, author-estimated difficulty/time, actual direct prerequisites and dependents with rationales, and actions for `/learn/{kc_id}` or explicit investigation. Big-O receives a cross-cutting explanation rather than fabricated dependencies.
+7. Investigation is entered deliberately through `/knowledge-graph?investigate={kc_id}`. The frontend validates the target against the loaded canonical graph before calling `GET /api/diagnosis/{target_kc}`; diagnosis summary/probes remain lazy-loaded.
+8. The diagnosis engine does not treat helpful-only evidence as a required root cause. Unresolved required-path evidence keeps the outcome inconclusive even when a helpful route has suspected or confirmed evidence.
+9. The graph viewport and selected concept use a versioned, learner-scoped session-storage record. The shell's desktop sidebar supports pinned and edge-reveal modes; mobile retains a click-operated drawer.
+
+The four stages are currently curriculum groupings, not hard completion locks. Lesson content, learner lesson/activity state, full guided/reassessment coverage and validated BKT gate thresholds are not yet available to enforce meaningful stage unlocking. Do not add locked/mastered claims until those signals exist.
+
+See `docs/design/knowledge-graph-redesign.md` for the curriculum rationale and visual specification, and `docs/requirements/day-09/` for the original Day 9 workspace requirements.

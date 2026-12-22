@@ -362,7 +362,7 @@ def test_wrong_target_only_gives_insufficient_evidence_with_multiple_findings(
         finding = findings[kc_id]
         assert finding["state"] == "inconclusive"
         assert finding["distance"] == 1
-        assert finding["is_soft_path"] is False
+        assert finding["is_soft_path"] is (kc_id == "HEAP")
         assert finding["path"] == ["DIJK", kc_id]
         assert "missing_evidence" in finding["reasons"]
     assert findings["ARR"]["distance"] == 2
@@ -371,7 +371,7 @@ def test_wrong_target_only_gives_insufficient_evidence_with_multiple_findings(
     assert findings["REC"]["distance"] == 3
 
 
-def test_confirmed_prerequisite_gap_is_reported_as_primary_root(
+def test_confirmed_heap_gap_is_helpful_for_dijkstra_but_not_a_required_root(
     client, user_factory, questions
 ):
     by_id = {q.id: q for q in questions}
@@ -383,13 +383,13 @@ def test_confirmed_prerequisite_gap_is_reported_as_primary_root(
     response = client.get("/api/diagnosis/DIJK", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["outcome"] == "root_gap_confirmed"
-    assert body["primary_root_kc"] == "HEAP"
+    assert body["outcome"] == "insufficient_evidence"
+    assert body["primary_root_kc"] is None
 
     heap = _findings_by_kc(body)["HEAP"]
     assert heap["state"] == "confirmed"
     assert heap["distance"] == 1
-    assert heap["is_soft_path"] is False
+    assert heap["is_soft_path"] is True
     assert heap["total_answers"] == 2
     assert heap["correct_answers"] == 0
     assert heap["wrong_answers"] == 2
@@ -408,11 +408,12 @@ def test_suspected_prerequisite_gap_from_single_wrong_answer(
     response = client.get("/api/diagnosis/DIJK", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["outcome"] == "suspected_root"
-    assert body["primary_root_kc"] == "HEAP"
+    assert body["outcome"] == "insufficient_evidence"
+    assert body["primary_root_kc"] is None
 
     heap = _findings_by_kc(body)["HEAP"]
     assert heap["state"] == "suspected"
+    assert heap["is_soft_path"] is True
     assert "single_incorrect" in heap["reasons"]
     assert heap["total_answers"] == 1
     assert heap["wrong_answers"] == 1
@@ -600,8 +601,9 @@ def test_diagnosis_is_isolated_between_two_learners(
     response_a = client.get("/api/diagnosis/DIJK", headers=headers_a)
     assert response_a.status_code == 200, response_a.text
     body_a = response_a.json()
-    assert body_a["outcome"] == "root_gap_confirmed"
-    assert body_a["primary_root_kc"] == "HEAP"
+    assert body_a["outcome"] == "insufficient_evidence"
+    assert body_a["primary_root_kc"] is None
+    assert _findings_by_kc(body_a)["HEAP"]["is_soft_path"] is True
 
     response_b = client.get("/api/diagnosis/DIJK", headers=headers_b)
     assert response_b.status_code == 200, response_b.text

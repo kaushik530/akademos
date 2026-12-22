@@ -15,11 +15,11 @@ from app.services.diagnosis_service import build_probe_pool, diagnose_learner  #
 
 FULL_SEQUENCE = [
     "ARR-DIAG-01", "ARR-DIAG-02", "ARR-GUID-01", "ARR-REAS-01", "ARR-REAS-02",
-    "REC-DIAG-01", "REC-DIAG-02", "REC-GUID-01", "REC-REAS-01", "REC-REAS-02",
     "STKQ-DIAG-01", "STKQ-DIAG-02", "STKQ-GUID-01", "STKQ-REAS-01", "STKQ-REAS-02",
-    "HEAP-DIAG-01", "HEAP-DIAG-02",
+    "REC-DIAG-01", "REC-DIAG-02", "REC-GUID-01", "REC-REAS-01", "REC-REAS-02",
     "GRAPH-DIAG-01", "GRAPH-DIAG-02",
     "MEMO-DIAG-01", "MEMO-DIAG-02", "MEMO-GUID-01", "MEMO-REAS-01", "MEMO-REAS-02",
+    "HEAP-DIAG-01", "HEAP-DIAG-02",
     "DP-DIAG-01", "DP-DIAG-02",
     "DIJK-DIAG-01", "DIJK-DIAG-02",
 ]

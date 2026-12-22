@@ -1,147 +1,73 @@
 # Akademos
 
-Akademos is a DSA concept-gap diagnosis prototype for computer science students. For current scope, architecture decisions, and active milestone requirements, see [OVERVIEW.md](OVERVIEW.md), [docs/project/FROZEN_SCOPE.md](docs/project/FROZEN_SCOPE.md), and [docs/architecture/adr/ADR-0001-stack.md](docs/architecture/adr/ADR-0001-stack.md).
+Akademos is a learning-first adaptive learning platform for Data Structures and Algorithms (DSA). Its Knowledge Graph is the curriculum navigator; concept lessons and practice are the intended primary learning experience. Assessments, BKT and prerequisite diagnosis provide evidence to support future adaptive recommendations.
 
-## Current MVP Stack
+The current MVP is deliberately DSA-only. It uses ten canonical knowledge components, four recommended curriculum stages and nine dependency relationships (five required, four helpful), with Dynamic Programming (coin change) and Dijkstra's Algorithm as the two target tasks. Big-O is introduced after concrete foundations as a cross-cutting analysis skill with no direct dependency arrows. See the [Product Brief](docs/project/PRODUCT_BRIEF.md), [Frozen Scope](docs/project/FROZEN_SCOPE.md), [Architecture Overview](docs/architecture/OVERVIEW.md), and [Completion Roadmap](docs/project/COMPLETION_ROADMAP.md).
 
-- **Frontend:** React + TypeScript + Vite (`frontend/`)
-- **Backend:** FastAPI + Pydantic + SQLAlchemy + **PostgreSQL 16** via **Psycopg 3** (Day 2 supersedes the Day 1 SQLite default)
-- **Authentication:** Argon2 password hashing + signed HS256 JWT access tokens
-- **Testing:** `pytest` against a separate PostgreSQL test database, plus Uvicorn smoke tests
+## Current implementation
 
-## Quick Start (Backend Day 2)
+- JWT-authenticated accounts and learner preferences.
+- Server-side question retrieval, grading, response persistence and primary-KC BKT updates.
+- Deterministic prerequisite diagnosis using saved learner evidence.
+- Authenticated read-only Knowledge Graph API serving the canonical graph.
+- React Flow curriculum navigator with concept navigation and an explicit, optional investigation mode.
+- Concept library and concept overview pages backed by the canonical graph API.
+- Responsive application shell with a collapsible desktop sidebar and mobile navigation drawer.
 
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # fill in real local values; never commit .env
-```
-
-Configure PostgreSQL 16 at `127.0.0.1:5433` with a non-superuser application role
-(`akademos_app`) and two databases: `akademos` (development) and `akademos_test`
-(tests). The application refuses to start if `DATABASE_URL` is missing or is not a
-`postgresql+psycopg://` URL; there is no SQLite fallback.
-
-```bash
-# From the repository root
-backend/.venv/bin/pytest -q backend/tests
-
-# Start the API
-cd backend
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-The FastAPI startup lifespan creates the registered tables through SQLAlchemy
-metadata for this MVP. The pre-existing Alembic directory is retained but Day 2
-does not add a new revision; see `docs/architecture/adr/ADR-0003-postgres-auth-assessment.md`.
-
-### Authenticated API endpoints
-
-- `POST /api/auth/signup`
-- `POST /api/auth/login`
-- `GET  /api/auth/me`
-- `GET  /api/onboarding`
-- `PUT  /api/onboarding`
-- `GET  /api/assessments`
-- `POST /api/assessments/submit`
-- `GET  /api/diagnosis/{target_kc}`
-- `GET  /api/knowledge-graph`
-
-All endpoints except signup/login require `Authorization: Bearer <token>`.
-Onboarding returns `{"completed": false, "preferences": null}` until a learner
-saves preferences (Learning Track / Curriculum Scope, daily minutes, available
-days, optional target date); see `docs/testing/day-04-onboarding.md`. Answer
-keys, raw BKT probabilities, and internal grading fields are never returned to
-learners.
-See `docs/testing/day-02-postman.md` for an assessment request walkthrough.
-
-> **Historical note:** the Day 1 milestone used SQLite and did not include
-> authentication or assessment persistence. Those decisions were superseded by
-> Day 2 requirements; the earlier setup notes below are retained for reference.
-
----
-
-## Earlier Setup Notes (Pre-MVP Draft)
-
-> Note: The sections below reflect an earlier multi-subject PostgreSQL/Neo4j setup retained for reference; current MVP decisions live in `docs/architecture/adr/`.
-
-Akademos is an adaptive learning platform. A learner supplies a subject, goal, target proficiency, time constraints, and optional learning material. The backend persists that learner state, extracts concepts from uploaded material, builds prerequisite relationships, creates a diagnostic assessment, updates mastery with BKT-style updates, and recalculates the roadmap after assessment.
+Full validated lesson content, lesson APIs, guided learning activities, the adaptive recommendation service, generated Roadmap, and complete progress/dashboard integration are still planned milestones. The Day 9 concept page reports that lesson content is not connected yet; it does not fabricate lesson text or mastery values.
 
 ## Stack
 
-- React + TypeScript + Vite
-- React Router + React Flow + Recharts
-- FastAPI + SQLAlchemy + PostgreSQL
-- Alembic migrations
-- PDF/DOCX/TXT/Markdown extraction
-- Optional Neo4j client retained for graph persistence/integration
+- **Frontend:** React, TypeScript, Vite, React Router, Tailwind CSS, and the existing @xyflow/react graph library.
+- **Backend:** Python, FastAPI, Pydantic, SQLAlchemy and PostgreSQL 16 via Psycopg 3.
+- **Authentication:** Argon2 password hashing and signed HS256 JWT access tokens.
+- **Testing:** pytest against a separate PostgreSQL test database, plus frontend typecheck/build and browser verification.
 
-## 1. Start PostgreSQL
+## Quick start
 
-The included Compose file provides PostgreSQL and Neo4j:
+### Backend
 
-```bash
-docker compose up -d postgres neo4j
-```
+    cd backend
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    cp .env.example .env   # Fill in local values; never commit .env.
 
-If you do not need Neo4j yet, PostgreSQL alone is enough for the current application.
+Configure PostgreSQL 16 at 127.0.0.1:5433 with a non-superuser application role (akademos_app) and two databases: akademos and akademos_test. The application requires a postgresql+psycopg:// DATABASE_URL; there is no SQLite fallback.
 
-## 2. Configure the backend
+From the repository root, run the backend tests:
 
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-```
-
-The earlier draft database configuration matched the included PostgreSQL container.
-Use placeholders only in examples; real values belong in the ignored local `.env`:
-
-```text
-postgresql+psycopg://akademos_app:CHANGE_ME@127.0.0.1:5433/akademos
-```
-
-Historical migration command from the earlier draft (Day 2 uses the startup
-`create_all` mechanism instead; see ADR-0003):
-
-```bash
-alembic upgrade head
-```
+    backend/.venv/bin/python -m pytest backend/tests/ -q
 
 Start the API:
 
-```bash
-uvicorn app.main:app --reload --port 8000
-```
+    cd backend
+    .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-## 3. Start the frontend
+The FastAPI startup lifespan creates registered tables through SQLAlchemy metadata and the existing idempotent startup migration helper. The pre-existing Alembic directory remains; no new Alembic revision was added for the current MVP. See docs/architecture/adr/ADR-0003-postgres-auth-assessment.md and docs/architecture/adr/ADR-0004-learner-preferences.md.
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+### Frontend
 
-If the API is not running on `http://localhost:8000`, create `frontend/.env`:
+    cd frontend
+    npm install
+    npm run dev
 
-```text
-VITE_API_URL=http://localhost:8000
-```
+If the API is not running at http://127.0.0.1:8000, set VITE_API_URL in the local frontend environment file.
 
-## 4. First-use flow
+## Authenticated API endpoints
 
-1. Open the frontend.
-2. Complete onboarding.
-3. Optionally upload PDF, DOCX, TXT, or Markdown material.
-4. Akademos creates the learner, concepts, prerequisite graph, roadmap, and diagnostic assessment.
-5. Complete the assessment.
-6. Assessment answers update concept mastery and trigger roadmap recalculation.
-7. Dashboard, roadmap, graph, progress, learning, and resources read the persisted learner state.
+- POST /api/auth/signup
+- POST /api/auth/login
+- GET /api/auth/me
+- GET /api/onboarding
+- PUT /api/onboarding
+- GET /api/assessments
+- POST /api/assessments/submit
+- GET /api/diagnosis/{target_kc}
+- GET /api/knowledge-graph
 
-## Important implementation note
+All endpoints except signup and login require Authorization: Bearer <token>. Learner identity is resolved from the verified token. Public assessment responses exclude answer keys, grading metadata and explanations before submission.
 
-There is deliberately no demo learner or frontend fallback dataset in the active application flow. A learner must be created through onboarding. The current concept extraction is deterministic and resource-grounded; an LLM provider can be added later for richer concept extraction, explanations, and question generation without changing the frontend data flow.
+## Scope exclusions
+
+The current MVP does not include Neo4j, Redis, arbitrary document ingestion, automatic graph generation, learner-submitted code execution, other subject domains, runtime LLM grading/diagnosis/recommendation ranking, or a completed adaptive scheduler.

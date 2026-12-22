@@ -8,6 +8,9 @@ import {
   Library,
   Settings,
   LogOut,
+  Pin,
+  PinOff,
+  X,
 } from "lucide-react";
 import Logo from "./Logo";
 import { useAuth } from "../../context/AuthContext";
@@ -16,19 +19,71 @@ const links = [
   ["/dashboard", "Overview", LayoutDashboard],
   ["/roadmap", "Roadmap", Map],
   ["/knowledge-graph", "Knowledge graph", Network],
-  ["/learn/sql", "Learn", BookOpenCheck],
+  ["/learn", "Learn", BookOpenCheck],
   ["/progress", "Progress", BarChart3],
   ["/resources", "Resources", Library],
 ] as const;
 
-export default function Sidebar() {
+export default function Sidebar({
+  id,
+  open = true,
+  pinned = true,
+  mobile = false,
+  onModeToggle,
+  onMobileClose,
+  onNavigate,
+  onPointerEnter,
+  onPointerLeave,
+}: {
+  id?: string;
+  open?: boolean;
+  pinned?: boolean;
+  mobile?: boolean;
+  onModeToggle?: () => void;
+  onMobileClose?: () => void;
+  onNavigate?: () => void;
+  onPointerEnter?: () => void;
+  onPointerLeave?: () => void;
+} = {}) {
   const { user, logout } = useAuth();
   const initial = user?.name.trim().charAt(0).toUpperCase() || "A";
 
   return (
-    <aside className="sidebar">
+    <aside
+      id={id}
+      className="sidebar"
+      aria-hidden={!open}
+      inert={!open}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+    >
       <div className="side-top">
-        <Logo />
+        <div className="side-top-row">
+          <button
+            type="button"
+            className="sidebar-mode-toggle"
+            aria-label={pinned ? "Switch to auto-hide sidebar" : "Pin sidebar open"}
+            aria-pressed={pinned}
+            title={pinned ? "Pinned — click to enable edge reveal" : "Auto-hide — click to pin open"}
+            onClick={onModeToggle}
+          >
+            {pinned ? <PinOff size={16} /> : <Pin size={16} />}
+          </button>
+          <Logo />
+          {mobile && (
+            <button
+              type="button"
+              className="sidebar-mobile-close"
+              aria-label="Close navigation menu"
+              onClick={onMobileClose}
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        <span className="sidebar-mode-caption">
+          {mobile ? "NAVIGATION" : pinned ? "PINNED SIDEBAR" : "EDGE REVEAL"}
+        </span>
       </div>
       <div className="side-section">
         <span className="side-label">WORKSPACE</span>
@@ -36,6 +91,7 @@ export default function Sidebar() {
           <NavLink
             key={to}
             to={to}
+            onClick={onNavigate}
             className={({ isActive }) => `side-link ${isActive ? "active" : ""}`}
           >
             <Icon size={17} />
@@ -51,7 +107,7 @@ export default function Sidebar() {
             <span>{user?.email ?? "Signed in"}</span>
           </div>
         </div>
-        <NavLink to="/onboarding" className="side-link">
+        <NavLink to="/onboarding" className="side-link" onClick={onNavigate}>
           <Settings size={17} />
           <span>Preferences</span>
         </NavLink>

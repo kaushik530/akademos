@@ -24,6 +24,7 @@ class KnowledgeComponent(BaseModel):
     difficulty_basis: str = "author_estimate"
     minutes: int = Field(..., gt=0)
     objective: str = Field(..., min_length=1)
+    cross_cutting: bool = False
 
     @field_validator("id", "name", "area", "objective")
     @classmethod
@@ -53,10 +54,20 @@ class PrerequisiteEdge(BaseModel):
         return cleaned
 
 
+class CurriculumStage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int = Field(..., ge=1)
+    title: str = Field(..., min_length=1)
+    description: str = Field(..., min_length=1)
+    kcs: list[str] = Field(..., min_length=1)
+
+
 class PrerequisiteGraph(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kcs: list[KnowledgeComponent]
+    stages: list[CurriculumStage] = Field(..., min_length=1)
     edges: list[PrerequisiteEdge]
 
     @property
@@ -123,8 +134,29 @@ def validate_graph_data(raw: dict[str, Any]) -> PrerequisiteGraph:
         seen_ids.add(kc.id)
         ordered_ids.append(kc.id)
 
+    stage_ids = [stage.id for stage in graph.stages]
+    if stage_ids != list(range(1, len(stage_ids) + 1)):
+        raise GraphValidationError("Curriculum stage IDs must be unique and sequential from 1.")
+    staged_kcs: list[str] = []
+    for stage in graph.stages:
+        for kc_id in stage.kcs:
+            if kc_id not in seen_ids:
+                raise GraphValidationError(f"Unknown KC in curriculum stage {stage.id}: {kc_id!r}.")
+            if kc_id in staged_kcs:
+                raise GraphValidationError(f"KC appears in more than one curriculum stage: {kc_id!r}.")
+            staged_kcs.append(kc_id)
+    if set(staged_kcs) != seen_ids:
+        missing = sorted(seen_ids - set(staged_kcs))
+        raise GraphValidationError(f"Curriculum stages must include every KC exactly once; missing: {missing}.")
+
+    cross_cutting_ids = {kc.id for kc in graph.kcs if kc.cross_cutting}
     seen_edges: set[tuple[str, str]] = set()
     for edge in graph.edges:
+        if edge.from_kc in cross_cutting_ids or edge.to_kc in cross_cutting_ids:
+            raise GraphValidationError(
+                "Cross-cutting KCs cannot be encoded as direct prerequisite edges: "
+                f"{edge.from_kc!r} -> {edge.to_kc!r}."
+            )
         if edge.from_kc not in seen_ids:
             raise GraphValidationError(f"Unknown edge source KC: {edge.from_kc!r}.")
         if edge.to_kc not in seen_ids:

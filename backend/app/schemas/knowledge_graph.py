@@ -15,6 +15,14 @@ class GraphKCResponse(BaseModel):
     difficulty_basis: str
     minutes: int
     objective: str
+    cross_cutting: bool
+
+
+class CurriculumStageResponse(BaseModel):
+    id: int
+    title: str
+    description: str
+    kcs: list[str]
 
 
 class GraphEdgeResponse(BaseModel):
@@ -34,4 +42,5 @@ class KnowledgeGraphResponse(BaseModel):
     """Read-only canonical prerequisite graph for the authenticated frontend."""
 
     kcs: list[GraphKCResponse]
+    stages: list[CurriculumStageResponse]
     edges: list[GraphEdgeResponse]

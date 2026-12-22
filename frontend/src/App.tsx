@@ -91,6 +91,14 @@ export default function App() {
         }
       />
       <Route
+        path="/learn"
+        element={
+          <ProtectedRoute>
+            <Learn />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/learn/:conceptId"
         element={
           <ProtectedRoute>

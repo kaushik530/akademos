@@ -7,25 +7,8 @@
       "difficulty": 1,
       "difficulty_basis": "author_estimate",
       "minutes": 25,
-      "objective": "Index contiguous sequences safely, compute bounds, and iterate over fixed-size tables."
-    },
-    {
-      "id": "BIGO",
-      "name": "Big-O / Time Complexity",
-      "area": "Algorithm Analysis",
-      "difficulty": 1,
-      "difficulty_basis": "author_estimate",
-      "minutes": 30,
-      "objective": "Determine asymptotic time and space complexity from loops, recurrence size, and state counts."
-    },
-    {
-      "id": "REC",
-      "name": "Recursion",
-      "area": "Control Flow & Problem Decomposition",
-      "difficulty": 2,
-      "difficulty_basis": "author_estimate",
-      "minutes": 35,
-      "objective": "Formulate base cases, recursive transitions, and call-stack execution traces without infinite recursion."
+      "objective": "Index contiguous sequences safely, compute bounds, and iterate over fixed-size tables.",
+      "cross_cutting": false
     },
     {
       "id": "STKQ",
@@ -34,7 +17,28 @@
       "difficulty": 1,
       "difficulty_basis": "author_estimate",
       "minutes": 25,
-      "objective": "Select LIFO or FIFO buffering and trace push/pop or enqueue/dequeue operations."
+      "objective": "Select LIFO or FIFO buffering and trace push/pop or enqueue/dequeue operations.",
+      "cross_cutting": false
+    },
+    {
+      "id": "REC",
+      "name": "Recursion",
+      "area": "Control Flow & Problem Decomposition",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Formulate base cases, recursive transitions, and call-stack execution traces without infinite recursion.",
+      "cross_cutting": false
+    },
+    {
+      "id": "BIGO",
+      "name": "Big-O / Time Complexity",
+      "area": "Algorithm Analysis",
+      "difficulty": 1,
+      "difficulty_basis": "author_estimate",
+      "minutes": 30,
+      "objective": "Determine asymptotic time and space complexity from loops, recurrence size, and state counts.",
+      "cross_cutting": true
     },
     {
       "id": "TREE",
@@ -43,16 +47,8 @@
       "difficulty": 2,
       "difficulty_basis": "author_estimate",
       "minutes": 40,
-      "objective": "Traverse binary and general trees recursively and reason about height and subtree properties."
-    },
-    {
-      "id": "HEAP",
-      "name": "Heaps",
-      "area": "Priority Data Structures",
-      "difficulty": 2,
-      "difficulty_basis": "author_estimate",
-      "minutes": 35,
-      "objective": "Maintain heap-order invariants in an array-backed complete tree for extract-min and push operations."
+      "objective": "Traverse binary and general trees recursively and reason about height and subtree properties.",
+      "cross_cutting": false
     },
     {
       "id": "GRAPH",
@@ -61,7 +57,8 @@
       "difficulty": 2,
       "difficulty_basis": "author_estimate",
       "minutes": 45,
-      "objective": "Represent graphs with adjacency lists and execute BFS/DFS traversals with visited tracking."
+      "objective": "Represent graphs with adjacency lists and execute BFS/DFS traversals with visited tracking.",
+      "cross_cutting": false
     },
     {
       "id": "MEMO",
@@ -70,7 +67,18 @@
       "difficulty": 2,
       "difficulty_basis": "author_estimate",
       "minutes": 35,
-      "objective": "Identify overlapping recursive subproblems and cache results keyed by changing state parameters."
+      "objective": "Identify overlapping recursive subproblems and cache results keyed by changing state parameters.",
+      "cross_cutting": false
+    },
+    {
+      "id": "HEAP",
+      "name": "Heaps",
+      "area": "Priority Data Structures",
+      "difficulty": 2,
+      "difficulty_basis": "author_estimate",
+      "minutes": 35,
+      "objective": "Maintain heap-order invariants in an array-backed complete tree for extract-min and push operations.",
+      "cross_cutting": false
     },
     {
       "id": "DP",
@@ -79,7 +87,8 @@
       "difficulty": 3,
       "difficulty_basis": "author_estimate",
       "minutes": 50,
-      "objective": "Define DP states, recurrence transitions, and base cases to solve optimization problems such as coin change."
+      "objective": "Define DP states, recurrence transitions, and base cases to solve optimization problems such as coin change.",
+      "cross_cutting": false
     },
     {
       "id": "DIJK",
@@ -88,7 +97,8 @@
       "difficulty": 3,
       "difficulty_basis": "author_estimate",
       "minutes": 45,
-      "objective": "Compute single-source shortest paths on non-negative weighted graphs using priority-queue edge relaxation."
+      "objective": "Compute single-source shortest paths on non-negative weighted graphs using priority-queue edge relaxation.",
+      "cross_cutting": false
     }
   ],
   "edges": [
@@ -96,73 +106,113 @@
       "from": "REC",
       "to": "TREE",
       "type": "hard",
-      "rationale": "Standard tree traversals and structural queries rely on recursive subtree decomposition.",
-      "source": "authors",
-      "review": "pending_external_review"
+      "rationale": "The current Trees lesson teaches recursive traversal and recursive subtree decomposition.",
+      "source": "curriculum_research_and_authored_scope",
+      "review": "internal_design_review_v2"
     },
     {
       "from": "REC",
       "to": "MEMO",
       "type": "hard",
-      "rationale": "Top-down memoization wraps an existing recursive formulation with a subproblem cache.",
-      "source": "authors",
-      "review": "pending_external_review"
-    },
-    {
-      "from": "MEMO",
-      "to": "DP",
-      "type": "hard",
-      "rationale": "Memoizing overlapping subproblems bridges recursive search and DP state transitions.",
-      "source": "authors",
-      "review": "pending_external_review"
-    },
-    {
-      "from": "ARR",
-      "to": "DP",
-      "type": "hard",
-      "rationale": "DP tables index and update subproblem values stored in 1D or 2D arrays.",
-      "source": "authors",
-      "review": "pending_external_review"
-    },
-    {
-      "from": "ARR",
-      "to": "HEAP",
-      "type": "hard",
-      "rationale": "Binary heaps store parent-child relationships using array index arithmetic.",
-      "source": "authors",
-      "review": "pending_external_review"
+      "rationale": "The current Memoization lesson focuses on top-down caching of recursively defined subproblems.",
+      "source": "curriculum_research_and_authored_scope",
+      "review": "internal_design_review_v2"
     },
     {
       "from": "STKQ",
       "to": "GRAPH",
       "type": "hard",
-      "rationale": "BFS uses a queue frontier and iterative DFS uses an explicit stack.",
-      "source": "authors",
-      "review": "pending_external_review"
+      "rationale": "The combined BFS/DFS lesson requires queue-frontier reasoning for BFS and stack or call-stack reasoning for DFS.",
+      "source": "curriculum_research_and_authored_scope",
+      "review": "internal_design_review_v2"
+    },
+    {
+      "from": "ARR",
+      "to": "HEAP",
+      "type": "hard",
+      "rationale": "The current Heaps lesson uses an array-backed complete binary tree and index arithmetic for parent and child positions.",
+      "source": "curriculum_research_and_authored_scope",
+      "review": "internal_design_review_v2"
     },
     {
       "from": "GRAPH",
       "to": "DIJK",
       "type": "hard",
-      "rationale": "Dijkstra's algorithm extends graph traversal over adjacency lists with edge relaxation.",
-      "source": "authors",
-      "review": "pending_external_review"
-    },
-    {
-      "from": "HEAP",
-      "to": "DIJK",
-      "type": "hard",
-      "rationale": "Efficient Dijkstra implementations extract the minimum-distance frontier vertex using a min-heap.",
-      "source": "authors",
-      "review": "pending_external_review"
+      "rationale": "Dijkstra operates on a weighted graph representation and relaxes outgoing edges.",
+      "source": "curriculum_research_and_authored_scope",
+      "review": "internal_design_review_v2"
     },
     {
       "from": "TREE",
       "to": "HEAP",
       "type": "soft",
-      "rationale": "Conceptual familiarity with complete binary trees supports reasoning about heap structure.",
-      "source": "authors",
-      "review": "pending_external_review"
+      "rationale": "Tree structure helps explain the complete-tree shape and heap-order invariant, but array-backed heaps can be taught without prior tree traversal mastery.",
+      "source": "curriculum_research",
+      "review": "internal_design_review_v2"
+    },
+    {
+      "from": "ARR",
+      "to": "DP",
+      "type": "soft",
+      "rationale": "Array indexing is a convenient way to store tabulation states; maps and other representations are also possible.",
+      "source": "curriculum_research",
+      "review": "internal_design_review_v2"
+    },
+    {
+      "from": "MEMO",
+      "to": "DP",
+      "type": "soft",
+      "rationale": "Memoization is the top-down route to dynamic programming; bottom-up tabulation is an alternative and does not require prior memoization mastery.",
+      "source": "curriculum_research",
+      "review": "internal_design_review_v2"
+    },
+    {
+      "from": "HEAP",
+      "to": "DIJK",
+      "type": "soft",
+      "rationale": "A min-heap efficiently implements the priority queue in Dijkstra, but a linear-scan implementation can teach and run the algorithm without a heap.",
+      "source": "curriculum_research",
+      "review": "internal_design_review_v2"
+    }
+  ],
+  "stages": [
+    {
+      "id": 1,
+      "title": "Concrete foundations",
+      "description": "Work with sequences, control flow and simple data handling.",
+      "kcs": [
+        "ARR",
+        "STKQ",
+        "REC"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Reasoning and structural models",
+      "description": "Analyze algorithm cost and build models for hierarchical, graph and recursive problems.",
+      "kcs": [
+        "BIGO",
+        "TREE",
+        "GRAPH",
+        "MEMO"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Specialized structures and techniques",
+      "description": "Apply the earlier models to priority structures and optimization problems.",
+      "kcs": [
+        "HEAP",
+        "DP"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Applied algorithms",
+      "description": "Combine graph reasoning and efficient frontier handling in a shortest-path algorithm.",
+      "kcs": [
+        "DIJK"
+      ]
     }
   ]
 }

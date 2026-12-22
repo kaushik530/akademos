@@ -1,8 +1,8 @@
 # Akademos — Completion Roadmap
 
-**Status reviewed:** 2026-12-21  
-**Current branch:** `feat/day08-diagnosis-frontend`  
-**Current HEAD:** `29d014c` — Day 7 diagnosis API checkpoint  
+**Status reviewed:** 2026-12-22
+**Day 8 checkpoint:** `0cc9996` — committed Day 8 graph API and diagnosis frontend
+**Day 9 branch:** `feat/day09-immersive-graph` (consolidated implementation committed after verification)
 **Planning horizon:** Day 9 through Day 20, as milestone work packages rather than guaranteed calendar days.
 
 This document replaces the informal remaining-days plan. It does not silently expand or rewrite the frozen MVP scope in `FROZEN_SCOPE.md`.
@@ -12,10 +12,11 @@ This document replaces the informal remaining-days plan. It does not silently ex
 Akademos is a **learning-first adaptive DSA education platform**. Lessons and useful learning activities are the learner-facing product. Assessments, BKT and prerequisite diagnosis support the platform by helping decide what the learner should study or practise next; they are not the entire experience.
 
 The Knowledge Graph is a visual curriculum navigator:
-- The default graph view shows the real prerequisite structure.
-- Clicking a concept opens its lesson.
-- Diagnostic evidence can influence the concept's status and recommendations.
-- A separate, deliberate investigation action can explain a possible learning difficulty. Merely opening a lesson must not silently start a diagnostic session.
+- Stage bands show the recommended learning sequence; they are not prerequisite edges.
+- Solid arrows show required prerequisite relationships; dashed arrows show helpful routes, not gates.
+- Big-O is introduced after concrete foundations and is shown as a cross-cutting analytical skill with no direct edges.
+- Selecting a concept opens its inspector. The learner explicitly chooses View concept or Investigate learning gap.
+- Diagnostic evidence can influence the explanation shown in the separate investigation mode. Merely selecting or opening a concept must not silently start diagnosis.
 
 The Roadmap is a time-ordered list of learning activities. It must not duplicate the graph's structural relationships.
 
@@ -40,7 +41,7 @@ Learning completion and demonstrated understanding are different signals:
 
 ## 3. Verified baseline on 2026-12-21
 
-### Implemented and re-verified in this review
+### Day 8 checkpoint (committed)
 
 - Authentication and JWT-protected learner identity.
 - Persistent onboarding preferences.
@@ -48,18 +49,20 @@ Learning completion and demonstrated understanding are different signals:
 - The prerequisite diagnosis engine and authenticated read-only diagnosis API.
 - Authenticated read-only `GET /api/knowledge-graph`, serving the canonical 10 KCs and 9 edges.
 - A React Flow graph driven by the API, with diagnosis overlays, concept details and diagnostic probes.
-- The existing `/learn/:conceptId` route exists, but its page is still a placeholder.
+- Day 8 was committed as `0cc9996` on `feat/day08-diagnosis-frontend`; the original Day 8 worktree was clean when Day 9 work began.
 
-Commands run during this review:
-- `backend/.venv/bin/python -m pytest backend/tests/ -q` — **172 passed, 1 warning**.
-- `cd frontend && npm run build` — TypeScript and Vite build succeeded. Vite reported a non-blocking JavaScript chunk-size warning (546.68 kB).
+Day 8 verification recorded 172 backend tests passing, a successful frontend build, 20 display-helper assertions, and a prior 30/30 headless Chromium walkthrough. The 30/30 walkthrough was historical and was not rerun during the Day 8 UX follow-up.
+
+### Day 9 integration verification (2026-12-21)
+
+- Integrated frontend TypeScript check: `tsc -b --noEmit` — passed.
+- Integrated Vite production build to the isolated `.agent-worktrees/integration/validation-dist` directory — passed; main JS 549.86 kB and CSS 71.09 kB, with the existing non-blocking >500 kB chunk warning.
 - `git diff --check` — passed.
-
-The Day 8 log records a prior headless Chromium walkthrough of 30/30 checks. That prior browser result was not rerun during this review; the backend suite and production build above were rerun.
+- Backend regression suite passed (172 tests). The Chromium walkthrough passed for concept navigation, investigation gating, assessment handoff, graph viewport restoration and controls, responsive sidebar, error/retry paths, diagnostic probe retry/409, Fundamentals 403, Preferences/logout and keyboard activation. See `docs/requirements/day-09/verification-report.md` for details.
 
 ### Current content coverage
 
-The canonical graph contains 10 KCs and 9 edges.
+The canonical graph contains 10 KCs, 4 curriculum stages and 9 edges (5 required, 4 helpful). Big-O is cross-cutting and intentionally has no direct edges.
 
 | KC | Diagnostic | Guided | Reassessment | Total |
 |---|---:|---:|---:|---:|
@@ -81,46 +84,55 @@ The remaining 24 questions must close real coverage gaps, not just inflate the c
 - This is a planning proposal; validate it against the question-authoring rules and the diagnosis probe budget before authoring.
 - Existing content is author-checked and pending independent peer review. Do not describe it as peer-reviewed until an actual reviewer has reviewed it.
 
-### Not implemented yet
+### Implemented in the Day 9 integration worktree (pending final verification)
 
-- The graph is not an immersive, full-viewport workspace. It currently sits inside the normal page shell, a 430 px canvas and a two-column graph/details layout.
-- The application sidebar is permanently visible; there is no user-controlled collapse/overlay behavior.
-- Clicking a graph node selects a diagnosis target. It does not open the lesson.
-- The graph's diagnosis summary and diagnostic questions are currently prominent parts of the page.
-- The lesson page, dashboard, Roadmap, Progress and Resources pages still display explicit placeholder states.
-- There is no validated lesson-content library or active lesson API.
-- There is no active adaptive recommendation API or generated learner roadmap.
-- There is no learner-facing persistence for lesson progress.
-- There is no complete end-to-end learning loop from graph → lesson → guided practice → recommendation → roadmap → reassessment.
+- The application shell now has a desktop sidebar toggle and a mobile overlay drawer.
+- The Knowledge Graph uses the workspace shell, exposes the canonical graph as its default curriculum-navigation view, and navigates node clicks to concept pages.
+- Normal graph navigation no longer requests diagnosis. Investigation is an explicit `?investigate=KC_ID` mode with target validation and lazy-loaded diagnostic UI.
+- Graph viewport and last-opened concept are stored in a versioned, learner-scoped session-storage key.
+- `/learn` displays the graph-backed concept library; `/learn/:conceptId` displays real concept metadata, prerequisites and dependents, with an honest not-yet-connected lesson state.
+- Assessment feedback exposes an optional investigation action only for incorrect answers labelled `needs_practice` or `unclear`.
+- Product Brief and README have been aligned with the current learning-first DSA MVP.
+
+### Still not implemented
+
+- Authored and validated lesson content, a lesson schema and lesson API.
+- A full lesson renderer, guided learning activities and learner-facing lesson completion persistence.
+- The complete guided-practice and fresh-reassessment workflow.
+- Adaptive recommendation API and generated time-aware Roadmap.
+- Fully connected Dashboard, Progress and Resources pages.
+- The complete end-to-end learning loop from graph → lesson → guided practice → recommendation → Roadmap → reassessment.
+- A browser walkthrough against the integrated Day 9 implementation; this is required before the milestone is called complete.
 
 ### Repository and documentation risks
 
-- Day 8 implementation is present in the working tree but is not committed. HEAD remains `29d014c`. Do not assume the Day 8 acceptance checkboxes make it committed.
-- The working tree also includes the recently added coding-agent principles documentation, generated `frontend/dist/` and `frontend/node_modules/` changes, and an untracked `graph_files.txt`. Inspect unknown/unrelated files before deciding their fate; do not discard them.
-- `frontend/node_modules/` and `frontend/dist/` contain about 15,280 tracked files despite ignore rules. Remove generated files from version control only in a dedicated, reviewed repository-hygiene change that preserves local copies.
-- The current graph code enables node dragging, while the Day 8 log says nodes are not draggable. Decide and document the intended behavior during the graph workspace milestone.
-- Legacy `Student`-based services and the unmounted legacy API router remain in the repository. They are not the active JWT learner architecture. Do not revive or build the new learning system on those services.
+- Day 8 remains committed at `0cc9996`; the completed Day 9 implementation is consolidated on `feat/day09-immersive-graph`. The original Day 8 branch remains available. Redundant Day 9 task worktrees and local branches were removed after their diffs were backed up and reviewed.
+- Generated `frontend/dist/` and `frontend/node_modules/` files remain tracked from earlier work. Remove them from version control only in a dedicated, reviewed hygiene change that preserves local copies.
+- The integration build uses ignored native package symlinks inside the integration worktree to reuse existing Linux optional dependencies; no dependency was installed or updated.
+- Legacy Student-based services and the unmounted legacy API router remain in the repository. They are not the active JWT learner architecture. Do not revive or build the new learning system on those services.
 - The old `PROJECT_DOCUMENTATION.md` describes an earlier in-memory/demo architecture and is stale. Bring documentation into line with the real application before final release.
 - Database startup currently combines `create_all` and custom startup migration behavior; Alembic files also exist. Select and verify one coherent deployment migration procedure before production.
 
 ## 4. Remaining milestones
 
-### Day 9 — Close Day 8 and build the immersive graph workspace
+### Day 9 — Immersive graph workspace and concept navigation
 
-**Goal:** Make the graph a clean curriculum navigator and prepare its lesson navigation.
+**Goal:** Make the graph a clean curriculum navigator, establish the concept-library routes, and move diagnosis behind an explicit learner action.
+
+**Implementation status:** The original Day 9 workspace is now updated with the curriculum redesign. The graph serves 4 explicit stages, 5 required and 4 helpful relationships, a cross-cutting Big-O card, Graph/List views and a persistent concept inspector. Node selection does not navigate or trigger diagnosis; the inspector provides separate View concept and Investigate actions. Backend regression suite (175 tests), frontend TypeScript and Vite production build pass. The authenticated desktop browser renders the graph and inspector. The Day 9 implementation was committed after the final backend, frontend and diff checks passed.
 
 - Review the complete Day 8 diff and the latest learner-facing copy before creating a clean checkpoint.
-- Resolve the draggable-node documentation/code mismatch. Prefer stable, curriculum-derived positions; pan and zoom should move the canvas, not accidentally alter node layout.
-- Give the graph the available application viewport rather than a fixed 430 px card.
-- Add a compact top toolbar for essential controls (sidebar toggle, view/evidence options, fit-to-screen, and only other controls that have a clear use).
+- Keep stage bands and node positions derived from the canonical stage/relationship model; pan and zoom should move the canvas, not alter node layout.
+- Give the graph the available application viewport and preserve readable cards.
+- Keep the compact Graph/List toolbar, Fit map control and persistent concept inspector.
 - Implement a global sidebar toggle. On the graph page, allow an immersive collapsed state; on narrow screens use an overlay drawer.
-- Make a single click on a concept open `/learn/:kcId`. Preserve the learner's graph context (selected concept and viewport) when returning.
-- Move diagnostic investigation to a secondary, explicit action shown only when the current evidence warrants it. Do not start diagnosis merely because a learner wants to open a lesson.
+- Selecting a concept updates the inspector and highlights its actual adjacent relationships without navigating away.
+- The inspector provides separate View concept (`/learn/:kcId`) and explicit Investigate learning gap actions. Node selection alone must never call diagnosis.
 - Replace the stale generic Learn navigation target (`/learn/sql`) with a real concept-library route or another valid entry point; do not hardcode an unrelated KC.
 - Align `PRODUCT_BRIEF.md` and high-level product copy with the learning-first direction while preserving the DSA-only frozen scope and diagnostic research contribution.
 - Keep the canonical graph API and current graph library. Do not add a second copy of graph data.
 
-**Acceptance:** Canvas uses the available viewport at desktop and mobile sizes; sidebar can be opened/closed and does not leave a blank gutter; graph controls work; a node opens the correct concept lesson route; returning restores graph context; no diagnosis/probe request is triggered by ordinary lesson navigation.
+**Acceptance:** Canvas uses the available viewport; all 10 KCs appear in the correct stage; all 9 API edges preserve their real direction/type; Big-O has no direct edges; Graph/List, Fit map, node selection and inspector work; concept navigation and diagnosis require explicit inspector actions; no fake mastery or completion locks are displayed.
 
 ### Day 10 — Define and serve validated lesson content
 

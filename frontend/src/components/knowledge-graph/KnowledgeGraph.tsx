@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Background,
   Controls,
@@ -11,104 +11,129 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import type { Edge, Node, NodeProps } from "@xyflow/react";
+import type { Edge, Node, NodeProps, Viewport } from "@xyflow/react";
 import type {
-  DiagnosisFinding,
   DiagnosisResponse,
   FindingState,
   GraphEdge,
   GraphKC,
+  GraphStage,
   KnowledgeGraph as KnowledgeGraphData,
 } from "../../types";
-import {
-  computeGraphLayout,
-  edgeKey,
-  findingStateDisplay,
-  pathToEdgePairs,
-  questionAvailability,
-  questionAvailabilityDisplay,
-} from "../../lib/diagnosis";
-import type { QuestionAvailability } from "../../lib/diagnosis";
-
-type NodeVisualState = FindingState | "unassessed" | "target";
+import { edgeKey, findingStateDisplay, pathToEdgePairs } from "../../lib/diagnosis";
 
 type KcNodeData = {
   kc: GraphKC;
-  state: NodeVisualState;
+  finding: FindingState | null;
+  investigating: boolean;
   isTarget: boolean;
-  isFoundation: boolean;
-  isMainArea: boolean;
-  questionAvailability: QuestionAvailability;
-  answerCount: number;
-  softPath: boolean;
+  onSelect: (kcId: string) => void;
 };
 
+type StageBandData = { stage: GraphStage };
 type KcFlowNode = Node<KcNodeData, "kc">;
+type StageBandFlowNode = Node<StageBandData, "stageBand">;
+type GraphFlowNode = KcFlowNode | StageBandFlowNode;
 
-const STATE_COLORS: Record<NodeVisualState, string> = {
-  confirmed: "#8a632f",
-  suspected: "#b38748",
-  rejected: "#55715f",
-  inconclusive: "#76716c",
-  unassessed: "#b3a8a0",
-  target: "#362417",
+const STAGE_X = -520;
+const STAGE_WIDTH = 1360;
+const STAGE_HEIGHT = 180;
+const STAGE_STEP = 205;
+const NODE_Y_OFFSET = 42;
+const NODE_X: Record<string, number> = {
+  ARR: -300,
+  STKQ: -60,
+  REC: 180,
+  GRAPH: -300,
+  TREE: 180,
+  MEMO: 420,
+  BIGO: 650,
+  HEAP: -60,
+  DP: 420,
+  DIJK: -300,
 };
 
-const HARD_EDGE_COLOR = "#6b5d55";
-const SOFT_EDGE_COLOR = "#9a8b82";
+const STATE_COLORS: Record<FindingState, string> = {
+  confirmed: "#9b7656",
+  suspected: "#b28a56",
+  rejected: "#6f8269",
+  inconclusive: "#999087",
+};
+const REQUIRED_EDGE = "#4f5148";
+const HELPFUL_EDGE = "#969981";
+const SELECTED_EDGE = "#748064";
 
-function KcNode({ data, selected }: NodeProps<KcFlowNode>) {
-  const stateText = data.isTarget
-    ? "Selected topic"
-    : findingStateDisplay(
-        data.state === "target" ? "unassessed" : data.state,
-        data.answerCount,
-      ).short;
-  const availability = questionAvailabilityDisplay(data.questionAvailability);
-
+function StageBand({ data }: NodeProps<StageBandFlowNode>) {
+  const { stage } = data;
   return (
-    <div
-      className={`kg-node state-${data.state}${selected || data.isTarget ? " selected" : ""}${
-        data.isTarget ? " target" : ""
-      }${data.isMainArea ? " primary-root" : ""}`}
-      data-kc={data.kc.id}
-    >
-      <Handle type="target" position={Position.Left} />
-      <div className="kg-node-top">
-        <span className="kg-node-dot" />
-        {data.isFoundation && <span className="kg-tag foundation-tag">START HERE</span>}
-        {data.isMainArea && (
-          <span className="kg-tag root-tag">SUGGESTED FOCUS</span>
-        )}
+    <div className="kg-stage-band" aria-hidden="true">
+      <div className="kg-stage-band-copy">
+        <span className="kg-stage-number">STAGE {stage.id}</span>
+        <strong>{stage.title}</strong>
+        <p>{stage.description}</p>
       </div>
-      <strong className="kg-node-name">{data.kc.name}</strong>
-      <div className="kg-node-state">
-        <span>{stateText}</span>
-        {data.softPath && <span className="kg-tag">HELPFUL BACKGROUND</span>}
-        {availability && (
-          <span className="kg-tag limit-tag">{availability.short}</span>
-        )}
-      </div>
-      <Handle type="source" position={Position.Right} />
+      <div className="kg-stage-band-rule" />
     </div>
   );
 }
 
-const nodeTypes = { kc: KcNode };
+function KcNode({ data, selected }: NodeProps<KcFlowNode>) {
+  const finding = data.finding;
+  const display = finding ? findingStateDisplay(finding, 0) : null;
+  const stateLabel = data.isTarget
+    ? "Selected investigation target"
+    : display?.text ?? "Learner evidence not shown";
+  const className = [
+    "kg-node",
+    selected ? "selected" : "",
+    data.kc.cross_cutting ? "cross-cutting" : "",
+    data.isTarget ? "diagnosis-target" : "",
+    finding ? `evidence-${finding}` : "",
+  ].filter(Boolean).join(" ");
 
-type HighlightedEdge = { state: FindingState };
+  return (
+    <div className={className}>
+      <Handle type="target" position={Position.Top} isConnectable={false} />
+      <button
+        type="button"
+        className="kg-node-button"
+        aria-label={`${data.kc.name}. ${stateLabel}. Select concept details.`}
+        aria-pressed={Boolean(selected)}
+        onClick={() => data.onSelect(data.kc.id)}
+      >
+        <span className="kg-node-overline">
+          <span className="kg-node-id">{data.kc.id}</span>
+          {data.kc.cross_cutting && <span className="kg-cross-tag">Cross-cutting</span>}
+          {data.investigating && finding && (
+            <span className={`kg-node-evidence kg-node-evidence--${finding}`}>
+              {display?.short}
+            </span>
+          )}
+        </span>
+        <strong className="kg-node-title">{data.kc.name}</strong>
+        <span className="kg-node-area">{data.kc.area}</span>
+        {data.kc.cross_cutting && (
+          <span className="kg-node-note">Applied across later stages</span>
+        )}
+      </button>
+      <Handle type="source" position={Position.Bottom} isConnectable={false} />
+    </div>
+  );
+}
+
+const nodeTypes = { kc: KcNode, stageBand: StageBand };
 
 function buildHighlightedEdges(
   diagnosis: DiagnosisResponse | null,
   targetKc: string | null,
-): Map<string, HighlightedEdge> {
-  const highlighted = new Map<string, HighlightedEdge>();
+): Map<string, FindingState> {
+  const highlighted = new Map<string, FindingState>();
   if (!diagnosis || !targetKc || diagnosis.target_kc !== targetKc) return highlighted;
 
   const selectedFinding = diagnosis.findings.find((finding) => finding.kc_id === targetKc);
   if (selectedFinding) {
     for (const [from, to] of pathToEdgePairs(selectedFinding.path)) {
-      highlighted.set(edgeKey(from, to), { state: selectedFinding.state });
+      highlighted.set(edgeKey(from, to), selectedFinding.state);
     }
     return highlighted;
   }
@@ -119,154 +144,143 @@ function buildHighlightedEdges(
     );
     if (rootFinding) {
       for (const [from, to] of pathToEdgePairs(rootFinding.path)) {
-        highlighted.set(edgeKey(from, to), { state: rootFinding.state });
+        highlighted.set(edgeKey(from, to), rootFinding.state);
       }
     }
   }
   return highlighted;
 }
 
-function buildKcNodeData({
-  kc,
-  finding,
-  isTarget,
-  isFoundation,
-  isMainArea,
-}: {
-  kc: GraphKC;
-  finding: DiagnosisFinding | undefined;
-  isTarget: boolean;
-  isFoundation: boolean;
-  isMainArea: boolean;
-}): KcNodeData {
-  const state: NodeVisualState = isTarget
-    ? "target"
-    : finding
-      ? finding.state
-      : "unassessed";
-
-  return {
-    kc,
-    state,
-    isTarget,
-    isFoundation,
-    isMainArea,
-    questionAvailability: questionAvailability(finding),
-    answerCount: finding?.total_answers ?? 0,
-    softPath: finding?.is_soft_path ?? false,
-  };
-}
-
 function buildInitialNodes(
   graph: KnowledgeGraphData,
-  layout: ReturnType<typeof computeGraphLayout>,
   diagnosis: DiagnosisResponse | null,
-  targetKc: string | null,
-  foundationIds: Set<string>,
-): KcFlowNode[] {
+  investigating: boolean,
+  selectedKcId: string | null,
+  onSelect: (kcId: string) => void,
+): GraphFlowNode[] {
   const findingsByKc = new Map(
-    (diagnosis?.findings ?? []).map((finding) => [finding.kc_id, finding]),
+    (investigating ? (diagnosis?.findings ?? []) : []).map((finding) => [
+      finding.kc_id,
+      finding.state,
+    ]),
   );
 
-  return graph.kcs.map((kc) => {
-    const position = layout[kc.id] ?? { x: 0, y: 0, column: 0 };
+  const stageNodes: StageBandFlowNode[] = graph.stages.map((stage) => ({
+    id: `stage-${stage.id}`,
+    type: "stageBand",
+    position: { x: STAGE_X, y: (stage.id - 1) * STAGE_STEP },
+    style: { width: STAGE_WIDTH, height: STAGE_HEIGHT },
+    zIndex: -10,
+    draggable: false,
+    selectable: false,
+    connectable: false,
+    focusable: false,
+    data: { stage },
+  }));
+
+  const kcNodes: KcFlowNode[] = graph.kcs.map((kc) => {
+    const stage = graph.stages.find((item) => item.kcs.includes(kc.id));
+    const isTarget = investigating && selectedKcId === kc.id;
     return {
       id: kc.id,
       type: "kc",
-      position: { x: position.x, y: position.y },
+      position: {
+        x: NODE_X[kc.id] ?? 0,
+        y: ((stage?.id ?? 1) - 1) * STAGE_STEP + NODE_Y_OFFSET,
+      },
       draggable: false,
       connectable: false,
       selectable: true,
-      selected: targetKc === kc.id,
-      data: buildKcNodeData({
+      focusable: false,
+      selected: selectedKcId === kc.id,
+      zIndex: 2,
+      data: {
         kc,
-        finding: findingsByKc.get(kc.id),
-        isTarget: targetKc === kc.id,
-        isFoundation: foundationIds.has(kc.id),
-        isMainArea: diagnosis?.primary_root_kc === kc.id,
-      }),
+        finding: findingsByKc.get(kc.id) ?? null,
+        investigating,
+        isTarget,
+        onSelect,
+      },
     };
   });
+
+  return [...stageNodes, ...kcNodes];
 }
 
 function KnowledgeGraphCanvas({
   graph,
   diagnosis,
-  targetKc,
+  investigating,
+  selectedKcId,
+  initialViewport,
   onSelectKc,
+  onViewportChange,
 }: {
   graph: KnowledgeGraphData;
   diagnosis: DiagnosisResponse | null;
-  targetKc: string | null;
+  investigating: boolean;
+  selectedKcId: string | null;
+  initialViewport: Viewport | null;
   onSelectKc: (kcId: string) => void;
+  onViewportChange: (viewport: Viewport, lastOpenedKcId?: string | null) => void;
 }) {
+  const targetKc = investigating ? selectedKcId : null;
   const activeDiagnosis =
-    diagnosis && targetKc && diagnosis.target_kc === targetKc ? diagnosis : null;
+    investigating && diagnosis && targetKc && diagnosis.target_kc === targetKc
+      ? diagnosis
+      : null;
 
-  const layout = useMemo(
-    () => computeGraphLayout(graph.kcs, graph.edges),
-    [graph.kcs, graph.edges],
-  );
+  const { fitView, getViewport } = useReactFlow();
 
-  // Structural roots are derived from the canonical graph, never from learner evidence.
-  const foundationIds = useMemo(() => {
-    const withIncoming = new Set(graph.edges.map((edge) => edge.to));
-    return new Set(
-      graph.kcs.filter((kc) => !withIncoming.has(kc.id)).map((kc) => kc.id),
-    );
-  }, [graph.kcs, graph.edges]);
-
-  const kcsById = useMemo(
-    () => new Map(graph.kcs.map((kc) => [kc.id, kc])),
-    [graph.kcs],
-  );
+  const selectNode = useCallback((kcId: string) => {
+    onViewportChange(getViewport(), kcId);
+    onSelectKc(kcId);
+  }, [getViewport, onSelectKc, onViewportChange]);
 
   const [initialNodes] = useState(() =>
-    buildInitialNodes(graph, layout, activeDiagnosis, targetKc, foundationIds),
+    buildInitialNodes(graph, activeDiagnosis, investigating, selectedKcId, selectNode),
   );
-  const [nodes, setNodes, onNodesChange] = useNodesState<KcFlowNode>(initialNodes);
+  const [nodes, setNodes, onNodesChange] = useNodesState<GraphFlowNode>(initialNodes);
 
-  // Keep diagnosis-driven node data in sync without touching controlled positions.
   useEffect(() => {
     const findingsByKc = new Map(
-      (activeDiagnosis?.findings ?? []).map((finding) => [finding.kc_id, finding]),
+      (activeDiagnosis?.findings ?? []).map((finding) => [finding.kc_id, finding.state]),
     );
-
-    setNodes((currentNodes) =>
-      currentNodes.map((node) => {
-        const kc = kcsById.get(node.id);
-        if (!kc) return node;
-        return {
-          ...node,
-          draggable: false,
-          connectable: false,
-          selected: targetKc === node.id,
-          data: buildKcNodeData({
-            kc,
-            finding: findingsByKc.get(node.id),
-            isTarget: targetKc === node.id,
-            isFoundation: foundationIds.has(node.id),
-            isMainArea: activeDiagnosis?.primary_root_kc === node.id,
-          }),
-        };
-      }),
-    );
-  }, [activeDiagnosis, targetKc, foundationIds, kcsById, setNodes]);
-
-  const { fitView } = useReactFlow();
+    setNodes((currentNodes) => currentNodes.map((node) => {
+      if (node.type === "stageBand") return node;
+      const kc = graph.kcs.find((item) => item.id === node.id);
+      if (!kc) return node;
+      const isSelected = selectedKcId === node.id;
+      return {
+        ...node,
+        selected: isSelected,
+        data: {
+          kc,
+          finding: findingsByKc.get(node.id) ?? null,
+          investigating,
+          isTarget: investigating && targetKc === node.id,
+          onSelect: selectNode,
+        },
+      };
+    }));
+  }, [activeDiagnosis, graph.kcs, investigating, selectedKcId, selectNode, setNodes, targetKc]);
 
   const edges = useMemo<Edge[]>(() => {
-    const highlighted = buildHighlightedEdges(activeDiagnosis, targetKc);
+    const diagnosisEdges = buildHighlightedEdges(activeDiagnosis, targetKc);
 
     return graph.edges.map((edge: GraphEdge) => {
       const key = edgeKey(edge.from, edge.to);
-      const highlight = highlighted.get(key);
-      const isSoft = edge.type === "soft";
-      const stroke = highlight
-        ? STATE_COLORS[highlight.state]
-        : isSoft
-          ? SOFT_EDGE_COLOR
-          : HARD_EDGE_COLOR;
+      const diagnosisState = diagnosisEdges.get(key);
+      const connectedToSelection = Boolean(
+        selectedKcId && (edge.from === selectedKcId || edge.to === selectedKcId),
+      );
+      const stroke = diagnosisState
+        ? STATE_COLORS[diagnosisState]
+        : connectedToSelection
+          ? SELECTED_EDGE
+          : edge.type === "hard"
+            ? REQUIRED_EDGE
+            : HELPFUL_EDGE;
 
       return {
         id: key,
@@ -275,64 +289,34 @@ function KnowledgeGraphCanvas({
         type: "smoothstep",
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          width: 18,
-          height: 18,
+          width: 16,
+          height: 16,
           color: stroke,
         },
         style: {
           stroke,
-          strokeWidth: highlight ? 2.6 : 1.6,
-          strokeDasharray: isSoft ? "6 5" : undefined,
+          strokeWidth: diagnosisState ? 2.8 : connectedToSelection ? 2.6 : 1.7,
+          strokeDasharray: edge.type === "soft" ? "6 6" : undefined,
         },
       };
     });
-  }, [graph.edges, activeDiagnosis, targetKc]);
+  }, [graph.edges, activeDiagnosis, targetKc, selectedKcId]);
+
+  const handleFitView = () => {
+    void fitView({ padding: 0.055, duration: 350 }).then(() => {
+      onViewportChange(getViewport());
+    });
+  };
 
   return (
     <div className="kg-wrap">
       <div className="kg-toolbar">
-        <div className="kg-legend" aria-label="Graph legend">
-          <span>
-            <i className="kg-line hard" /> Required concept
-          </span>
-          <span>
-            <i className="kg-line soft" /> Helpful background
-          </span>
-          <span>
-            <i className="kg-dot confirmed" /> Needs practice
-          </span>
-          <span>
-            <i className="kg-dot suspected" /> Possible difficulty
-          </span>
-          <span>
-            <i className="kg-dot rejected" /> No gap detected
-          </span>
-          <span>
-            <i className="kg-dot inconclusive" /> Not enough evidence
-          </span>
-          <span>
-            <i className="kg-dot unassessed" /> Not checked for this diagnosis
-          </span>
-          <span>
-            <i className="kg-dot target" /> Selected topic
-          </span>
-          <span>
-            <i className="kg-tag foundation-tag">START HERE</i> No prerequisite edges
-          </span>
-          <span>
-            <i className="kg-tag root-tag">SUGGESTED FOCUS</i> Main topic to review
-          </span>
-          <span className="kg-legend-note">
-            Question-bank availability is separate from learner evidence.
-          </span>
+        <div className="kg-map-summary">
+          <span><strong>{graph.kcs.length}</strong> concepts</span>
+          <span><strong>{graph.edges.filter((edge) => edge.type === "hard").length}</strong> required links</span>
+          <span><strong>{graph.edges.filter((edge) => edge.type === "soft").length}</strong> helpful links</span>
         </div>
-        <button
-          type="button"
-          className="secondary-btn kg-reset-btn"
-          onClick={() => void fitView({ padding: 0.18 })}
-        >
-          Fit graph
-        </button>
+        <button type="button" className="kg-fit-button" onClick={handleFitView}>Fit map</button>
       </div>
 
       <div className="kg-canvas">
@@ -341,25 +325,31 @@ function KnowledgeGraphCanvas({
           edges={edges}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
-          onNodeClick={(_event, node) => onSelectKc(node.id)}
-          fitView
-          fitViewOptions={{ padding: 0.18 }}
+          onNodeClick={(_event, node) => {
+            if (node.type === "kc") selectNode(node.id);
+          }}
+          onMoveEnd={(_event, viewport) => onViewportChange(viewport)}
+          defaultViewport={initialViewport ?? undefined}
+          fitView={!initialViewport}
+          fitViewOptions={{ padding: 0.055 }}
           minZoom={0.4}
-          maxZoom={1.8}
+          maxZoom={1.7}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable
           selectNodesOnDrag={false}
+          panOnDrag
           proOptions={{ hideAttribution: true }}
         >
-          <Background gap={22} size={1} color="#d8c9bb" />
+          <Background gap={18} size={1} color="#e9e1d8" />
           <Controls showInteractive={false} />
         </ReactFlow>
       </div>
-      <p className="kg-hint">
-        Drag a node to reposition it. Drag empty canvas to pan. Use the controls or
-        scroll to zoom. Click a concept node to diagnose it as the target concept.
-      </p>
+      <div className="kg-legend" aria-label="Relationship legend">
+        <span><i className="kg-legend-line required" /> Required prerequisite</span>
+        <span><i className="kg-legend-line helpful" /> Helpful route, not a gate</span>
+        <span><i className="kg-legend-cross" /> Cross-cutting skill, no dependency edge</span>
+      </div>
     </div>
   );
 }
@@ -367,21 +357,30 @@ function KnowledgeGraphCanvas({
 export default function KnowledgeGraph({
   graph,
   diagnosis,
-  targetKc,
+  investigating,
+  selectedKcId,
+  initialViewport,
   onSelectKc,
+  onViewportChange,
 }: {
   graph: KnowledgeGraphData;
   diagnosis: DiagnosisResponse | null;
-  targetKc: string | null;
+  investigating: boolean;
+  selectedKcId: string | null;
+  initialViewport: Viewport | null;
   onSelectKc: (kcId: string) => void;
+  onViewportChange: (viewport: Viewport, lastOpenedKcId?: string | null) => void;
 }) {
   return (
     <ReactFlowProvider>
       <KnowledgeGraphCanvas
         graph={graph}
         diagnosis={diagnosis}
-        targetKc={targetKc}
+        investigating={investigating}
+        selectedKcId={selectedKcId}
+        initialViewport={initialViewport}
         onSelectKc={onSelectKc}
+        onViewportChange={onViewportChange}
       />
     </ReactFlowProvider>
   );

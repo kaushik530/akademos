@@ -10,6 +10,14 @@ export type GraphKC = {
   difficulty_basis: string;
   minutes: number;
   objective: string;
+  cross_cutting: boolean;
+};
+
+export type GraphStage = {
+  id: number;
+  title: string;
+  description: string;
+  kcs: string[];
 };
 
 export type GraphEdge = {
@@ -23,6 +31,7 @@ export type GraphEdge = {
 
 export type KnowledgeGraph = {
   kcs: GraphKC[];
+  stages: GraphStage[];
   edges: GraphEdge[];
 };
 

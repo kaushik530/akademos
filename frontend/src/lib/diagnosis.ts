@@ -348,60 +348,94 @@ export function targetLabelText(
 /* Graph layout helpers             */
 /* ------------------------------ */
 
-export type GraphPosition = { x: number; y: number; column: number };
+export type GraphPosition = { x: number; y: number; rank: number };
 
-const COLUMN_GAP = 250;
-const ROW_GAP = 118;
+const NODE_WIDTH = 272;
+const LAYER_GAP_X = 88;
+const LAYER_GAP_Y = 225;
 
 /**
- * Left-to-right longest-path layering over the validated DAG.
- * Prerequisite -> dependent edges always move to a higher column:
- * ARR/BIGO/REC/STKQ (0), TREE/MEMO/GRAPH (1), HEAP/DP (2), DIJK (3).
- * Row order inside each column follows the graph declaration order.
+ * Stable top-to-bottom longest-path layering over the validated prerequisite DAG.
+ * A prerequisite always appears above the concept that depends on it. Concepts
+ * at the same dependency depth share a row and retain canonical graph order.
+ *
+ * The graph is intentionally small (10 canonical concepts), so a deterministic
+ * layered layout is easier to maintain than adding a runtime layout dependency.
  */
 export function computeGraphLayout(kcs: GraphKC[], edges: GraphEdge[]): Record<string, GraphPosition> {
   const ids = new Set(kcs.map((kc) => kc.id));
   const validEdges = edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to));
 
   const adjacency = new Map<string, string[]>();
+  const incoming = new Map<string, string[]>();
   const indegree = new Map<string, number>();
   for (const kc of kcs) {
     adjacency.set(kc.id, []);
+    incoming.set(kc.id, []);
     indegree.set(kc.id, 0);
   }
   for (const edge of validEdges) {
     adjacency.get(edge.from)!.push(edge.to);
+    incoming.get(edge.to)!.push(edge.from);
     indegree.set(edge.to, (indegree.get(edge.to) ?? 0) + 1);
   }
 
-  const column = new Map<string, number>();
-  for (const kc of kcs) column.set(kc.id, 0);
+  const rank = new Map<string, number>();
+  for (const kc of kcs) rank.set(kc.id, 0);
 
   const queue = kcs.filter((kc) => (indegree.get(kc.id) ?? 0) === 0).map((kc) => kc.id);
   let visited = 0;
   while (queue.length > 0) {
     const current = queue.shift()!;
     visited += 1;
-    const currentColumn = column.get(current) ?? 0;
+    const currentRank = rank.get(current) ?? 0;
     for (const next of adjacency.get(current) ?? []) {
-      column.set(next, Math.max(column.get(next) ?? 0, currentColumn + 1));
+      rank.set(next, Math.max(rank.get(next) ?? 0, currentRank + 1));
       const nextIndegree = (indegree.get(next) ?? 0) - 1;
       indegree.set(next, nextIndegree);
       if (nextIndegree === 0) queue.push(next);
     }
   }
+
   // Defensive fallback only; the backend rejects cyclic graphs before serving them.
   if (visited < kcs.length) {
-    for (const kc of kcs) column.set(kc.id, 0);
+    for (const kc of kcs) rank.set(kc.id, 0);
   }
 
-  const rowCounters = new Map<number, number>();
-  const positions: Record<string, GraphPosition> = {};
+  const layers = new Map<number, GraphKC[]>();
   for (const kc of kcs) {
-    const col = column.get(kc.id) ?? 0;
-    const row = rowCounters.get(col) ?? 0;
-    rowCounters.set(col, row + 1);
-    positions[kc.id] = { x: col * COLUMN_GAP, y: row * ROW_GAP, column: col };
+    const level = rank.get(kc.id) ?? 0;
+    const layer = layers.get(level) ?? [];
+    layer.push(kc);
+    layers.set(level, layer);
+  }
+
+  // Order each layer by the average position of its prerequisite nodes.
+  // This barycenter pass reduces avoidable edge crossings while preserving
+  // stable canonical order when two concepts have the same parent alignment.
+  const canonicalOrder = new Map(kcs.map((kc, index) => [kc.id, index]));
+  const orderIndex = new Map<string, number>();
+  const positions: Record<string, GraphPosition> = {};
+  for (const [level, unsortedLayer] of [...layers.entries()].sort((a, b) => a[0] - b[0])) {
+    const barycenter = (kc: GraphKC): number => {
+      const parents = incoming.get(kc.id) ?? [];
+      if (parents.length === 0) return canonicalOrder.get(kc.id) ?? 0;
+      return parents.reduce((sum, parentId) => sum + (orderIndex.get(parentId) ?? 0), 0) / parents.length;
+    };
+    const layer = [...unsortedLayer].sort((a, b) => {
+      const difference = barycenter(a) - barycenter(b);
+      return difference || (canonicalOrder.get(a.id) ?? 0) - (canonicalOrder.get(b.id) ?? 0);
+    });
+    const horizontalStep = NODE_WIDTH + LAYER_GAP_X;
+    const centerOffset = ((layer.length - 1) * horizontalStep) / 2;
+    layer.forEach((kc, index) => {
+      orderIndex.set(kc.id, index);
+      positions[kc.id] = {
+        x: index * horizontalStep - centerOffset - NODE_WIDTH / 2,
+        y: level * LAYER_GAP_Y,
+        rank: level,
+      };
+    });
   }
   return positions;
 }

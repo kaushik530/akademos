@@ -389,6 +389,8 @@ a {
   display: flex;
   flex-direction: column;
   z-index: 10;
+  transform: translateX(0);
+  overflow-y: auto;
 }
 .side-top {
   padding: 0 10px 35px;
@@ -465,6 +467,32 @@ a {
   margin-left: 238px;
   min-height: 100vh;
   flex: 1;
+  min-width: 0;
+}
+.app-shell.sidebar-open .sidebar {
+  transform: translateX(0);
+  transition: transform 0.25s ease, visibility 0s;
+}
+.app-shell.sidebar-closed .sidebar {
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.25s ease, visibility 0s linear 0.25s;
+}
+.app-shell.sidebar-closed .main {
+  margin-left: 0;
+}
+.sidebar-backdrop {
+  display: none;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.sidebar-toggle {
+  flex: none;
 }
 .topbar {
   height: 62px;
@@ -532,6 +560,34 @@ a {
   max-width: 1240px;
   margin: auto;
   padding: 38px 34px 70px;
+}
+.app-shell--workspace .main {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.app-shell--workspace .topbar {
+  flex: none;
+}
+.page--workspace {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-body > * {
+  flex: 1;
+  min-height: 0;
 }
 .page-head {
   margin-bottom: 26px;
@@ -1879,8 +1935,11 @@ a {
   .sidebar {
     width: 190px;
   }
-  .main {
+  .app-shell.sidebar-open .main {
     margin-left: 190px;
+  }
+  .app-shell.sidebar-closed .main {
+    margin-left: 0;
   }
   .dashboard-grid,
   .progress-grid,
@@ -1901,6 +1960,24 @@ a {
   }
   .stepper-item:not(.active):not(.done) span {
     font-size: 9px;
+  }
+}
+@media (max-width: 768px) {
+  .sidebar {
+    width: min(280px, 85vw);
+    padding: 24px 15px;
+    z-index: 20;
+  }
+  .app-shell.sidebar-open .main,
+  .app-shell.sidebar-closed .main {
+    margin-left: 0;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 5, 0, 0.45);
+    z-index: 15;
   }
 }
 @media (max-width: 680px) {
@@ -1927,26 +2004,6 @@ a {
   }
   .statement h2 {
     font-size: 36px;
-  }
-  .sidebar {
-    width: 64px;
-    padding: 20px 8px;
-  }
-  .sidebar .logo span:not(.logo-mark),
-  .side-label,
-  .side-link span,
-  .profile div,
-  .profile > svg {
-    display: none;
-  }
-  .side-top {
-    padding: 0 10px 30px;
-  }
-  .side-link {
-    justify-content: center;
-  }
-  .main {
-    margin-left: 64px;
   }
   .topbar {
     padding: 0 15px;
@@ -2831,4 +2888,224 @@ a {
   .kg-layout {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Sidebar interaction modes — pinned and pointer edge-reveal          */
+/* ------------------------------------------------------------------ */
+
+.app-shell .sidebar {
+  z-index: 30;
+  will-change: transform;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.app-shell.sidebar-closed .sidebar {
+  transform: translate3d(calc(-100% - 10px), 0, 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 300ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 300ms;
+}
+
+.app-shell.sidebar-open .sidebar {
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.app-shell .main {
+  transition: margin-left 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell.sidebar-pinned:not(.app-shell--mobile) .main {
+  margin-left: 238px;
+}
+
+.app-shell.sidebar-autohide:not(.app-shell--mobile) .main {
+  margin-left: 0;
+}
+
+.sidebar-edge-trigger {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 31;
+  width: 14px;
+  height: 100dvh;
+  background: linear-gradient(90deg, rgba(54, 36, 23, 0.045), transparent);
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.sidebar-edge-trigger:hover {
+  background: linear-gradient(90deg, rgba(54, 36, 23, 0.12), transparent);
+}
+
+.side-top {
+  padding-top: 0;
+}
+
+.side-top-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+}
+
+.sidebar-mode-toggle,
+.sidebar-mobile-close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #30291f;
+  border-radius: 5px;
+  background: #0b100b;
+  color: #d8c2a8;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.sidebar-mode-toggle:hover,
+.sidebar-mobile-close:hover {
+  color: #fff2df;
+  border-color: #75604b;
+  background: #171c16;
+}
+
+.sidebar-mode-toggle:active,
+.sidebar-mobile-close:active {
+  transform: scale(0.94);
+}
+
+.sidebar-mode-toggle:focus-visible,
+.sidebar-mobile-close:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 3px;
+}
+
+.sidebar-mode-caption {
+  display: block;
+  padding: 9px 0 0 41px;
+  color: #766b65;
+  font: 8px "DM Mono", monospace;
+  letter-spacing: 0.14em;
+}
+
+.sidebar-mobile-close {
+  display: none;
+  margin-left: auto;
+}
+
+.topbar .sidebar-toggle {
+  display: none;
+}
+
+@media (max-width: 950px) and (min-width: 769px) {
+  .app-shell.sidebar-pinned:not(.app-shell--mobile) .main {
+    margin-left: 190px;
+  }
+
+  .app-shell.sidebar-autohide:not(.app-shell--mobile) .main {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-shell .sidebar {
+    z-index: 40;
+    width: min(280px, 85vw);
+    padding: 24px 15px;
+    box-shadow: 18px 0 44px rgba(0, 0, 0, 0.25);
+  }
+
+  .app-shell .main,
+  .app-shell.sidebar-pinned .main,
+  .app-shell.sidebar-autohide .main {
+    margin-left: 0;
+  }
+
+  .app-shell .sidebar-edge-trigger {
+    display: none;
+  }
+
+  .topbar .sidebar-toggle {
+    display: grid;
+  }
+
+  .sidebar-mobile-close {
+    display: grid;
+  }
+
+  .sidebar-mode-toggle {
+    display: none;
+  }
+
+  .sidebar-mode-caption {
+    padding-left: 10px;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: rgba(0, 5, 0, 0.48);
+    backdrop-filter: blur(2px);
+    cursor: default;
+    animation: sidebar-backdrop-in 180ms ease both;
+  }
+}
+
+@keyframes sidebar-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .sidebar,
+  .app-shell .main,
+  .sidebar-mode-toggle,
+  .sidebar-mobile-close {
+    transition: none !important;
+  }
+
+  .sidebar-backdrop {
+    animation: none;
+  }
+}
+
+/* Edge trigger is keyboard reachable, but never steals pointer events while
+   the revealed sidebar covers it. */
+button.sidebar-edge-trigger {
+  border: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.sidebar-edge-trigger.is-inactive {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-edge-trigger:focus-visible {
+  outline: 2px solid var(--coffee);
+  outline-offset: -3px;
+  background: rgba(241, 218, 191, 0.22);
 }

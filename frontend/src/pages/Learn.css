@@ -1,0 +1,68 @@
+.learn-intro {
+  margin-bottom: 1.25rem;
+}
+
+.learn-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.learn-card h3 {
+  margin: 0.35rem 0 0.5rem;
+}
+
+.learn-meta {
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.learn-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.learn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.learn-secondary-link {
+  font-weight: 600;
+}
+
+.learn-overview {
+  margin-top: 1.25rem;
+}
+
+.learn-relationships {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.learn-relations h3 {
+  margin: 0.35rem 0 0.75rem;
+}
+
+.learn-relation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.learn-tag {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
