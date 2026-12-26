@@ -397,6 +397,11 @@ export default function KnowledgeGraphPage() {
           </div>
         </header>
 
+        <div className="kgw-relationship-legend" aria-label="Relationship legend">
+          <span><i className="kgw-legend-line is-required" />Required prerequisite · follow this before the connected concept</span>
+          <span><i className="kgw-legend-line is-helpful" />Helpful relationship · useful context, not a strict blocker</span>
+        </div>
+
         {graphLoading && (
           <StatusPanel
             variant="loading"

@@ -21,7 +21,11 @@ export type GraphStage = {
 };
 
 export type GraphEdge = {
-  from: string;
+  from: sThe implementation needs one curriculum correction underneath the visuals: the graph currently treats three relationships as mandatory that are better represented as helpful routes. I’m changing those edge types, adding explicit stage metadata to the canonical graph, and keeping Big-O as an unconnected cross-cutting skill. I’m also preserving the diagnosis engine’s distinction between required and optional evidence paths rather than letting optional background knowledge block a learner.
+
+Implemented curriculum and knowledge graph stage schemas with validation and tests
+
+The canonical graph is now staged and the relationships are split into 5 required and 4 helpful links. Big-O is explicitly cross-cutting and has zero edges. I’m updating the API contract and the tests to enforce that separation, then I’ll build the new interface around the stage groups rather than forcing all nodes into one pyramid.tring;
   to: string;
   type: 'hard' | 'soft';
   rationale: string;

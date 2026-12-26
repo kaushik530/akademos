@@ -5,7 +5,7 @@ import { clearSession, getToken } from "./session";
  * Base URL comes from VITE_API_URL so pages never hardcode an origin.
  */
 const configuredBase = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
-export const API_BASE_URL = (configuredBase || "http://127.0.0.1:8000").replace(/\/+$/, "");
+export const API_BASE_URL = (configuredBase ?? "").replace(/\/+$/, "");
 
 /** A failed API call. `status` is 0 when the backend could not be reached. */
 export class ApiError extends Error {

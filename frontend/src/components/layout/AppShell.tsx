@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Bell, Search, Plus, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
 
 const MOBILE_QUERY = "(max-width: 768px)";
@@ -193,18 +193,6 @@ export default function AppShell({
                 </>
               )}
             </div>
-          </div>
-          <div className="top-actions">
-            <button className="icon-btn" aria-label="Search">
-              <Search size={17} />
-            </button>
-            <button className="icon-btn" aria-label="Notifications">
-              <Bell size={17} />
-              <span className="dot" />
-            </button>
-            <button className="new-btn">
-              <Plus size={15} /> New plan
-            </button>
           </div>
         </header>
         {workspace ? (
