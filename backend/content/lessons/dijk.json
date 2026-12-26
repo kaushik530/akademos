@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-dijkstra",
+  "kc_id": "DIJK",
+  "title": "Dijkstra: shortest paths with non-negative edge weights",
+  "summary": "Dijkstra’s algorithm computes shortest-path distances from one source when every edge weight is non-negative. A min-priority queue selects the next closest unsettled vertex, while relaxation improves tentative distances.",
+  "learning_objectives": [
+    "State the non-negative edge-weight requirement.",
+    "Trace distance relaxation with a min-priority queue.",
+    "Handle stale queue entries, unreachable vertices and predecessor reconstruction."
+  ],
+  "estimated_minutes": 32,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "dijkstra-invariant",
+      "heading": "Finalize the closest unsettled vertex",
+      "paragraphs": [
+        "Maintain dist[v], the best distance currently known from the source to vertex v. Initialize the source to 0 and all other vertices to infinity. Put the source in a min-priority queue. Repeatedly remove the entry with the smallest distance; for each outgoing edge (u, v, w), test whether dist[u] + w improves dist[v]. If it does, update dist[v], record u as its predecessor and push the new pair into the queue. This is edge relaxation.",
+        "With non-negative edge weights, once the smallest valid tentative distance is removed from the queue, no path through an unsettled vertex can later produce a smaller distance to it. That is the key reason Dijkstra can finalize vertices. Negative edges break this guarantee. If using a queue that allows duplicate entries instead of decrease-key, discard a popped entry when its distance no longer matches the current dist value.",
+        "With an adjacency list and a binary min-heap, a standard implementation runs in O((V + E) log V) time for a simple graph and uses O(V + E) storage for the graph and algorithm state."
+      ],
+      "key_points": [
+        "Precondition: all edge weights must be non-negative.",
+        "Relaxation: if dist[u] + w < dist[v], update dist[v] and predecessor[v].",
+        "Unreachable vertices remain at infinity; predecessor links reconstruct a shortest path.",
+        "With an adjacency list and binary min-heap, time is O((V + E) log V); state and graph storage are O(V + E)."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "dijkstra-trace",
+      "heading": "Compute shortest paths from A",
+      "scenario": "Directed edges: A→B (4), A→C (1), C→B (2), B→D (1), C→D (5). All weights are non-negative.",
+      "steps": [
+        {
+          "title": "Initialize and expand A",
+          "explanation": "Set dist[A]=0; all others are infinity. Pop A and relax its edges: dist[B]=4 and dist[C]=1. Queue entries include (1,C) and (4,B)."
+        },
+        {
+          "title": "Pop C and improve B",
+          "explanation": "Pop C at distance 1. Relax C→B: 1+2=3 improves B from 4 to 3. Relax C→D: 1+5=6 sets D to 6. Push the improved entries."
+        },
+        {
+          "title": "Pop B and improve D",
+          "explanation": "Pop B at distance 3. Relax B→D: 3+1=4 improves D from 6 to 4. When the old (4,B) or (6,D) entries are later popped, skip them if they are stale. Final distances: A=0, C=1, B=3, D=4.",
+          "code": "if popped_distance != dist[node]:\n    continue  # stale queue entry"
+        }
+      ],
+      "takeaway": "The algorithm improves tentative distances by relaxation and finalizes the smallest valid tentative distance first."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "DIJK-GUID-01",
+        "DIJK-GUID-02"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "negative-edge-dijkstra",
+      "heading": "Dijkstra is not valid with negative edge weights",
+      "misconception": "“A priority queue makes Dijkstra correct for any weighted graph.”",
+      "correction": "Dijkstra relies on non-negative weights. A negative edge can create a cheaper route to a vertex after the algorithm has already finalized it. Use an algorithm designed for negative edges, such as Bellman–Ford, when the input permits them.",
+      "why_it_matters": "The priority queue is an implementation detail; correctness comes from the non-negative-weight invariant."
+    },
+    {
+      "type": "callout",
+      "id": "stale-entries",
+      "heading": "Duplicate queue entries are expected in a simple implementation",
+      "tone": "tip",
+      "body": "If the priority queue does not support decrease-key, push a new (distance, vertex) pair after each improvement. When popping, compare the stored distance with dist[vertex] and skip stale entries. This keeps the implementation simple without processing outdated priorities as current."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "dijkstra-relaxation",
+      "heading": "Watch tentative distances improve",
+      "visualization": "graph_walkthrough",
+      "purpose": "Show the frontier, priority queue and distance labels changing after each relaxation.",
+      "steps": [
+        {
+          "title": "Start from A",
+          "explanation": "Mark A at distance 0 and all other vertices as infinity. Insert (0,A) into the min-priority queue.",
+          "focus": [
+            "A",
+            "0",
+            "∞"
+          ]
+        },
+        {
+          "title": "Relax edges from C",
+          "explanation": "After A, C is the closest at distance 1. Its edge to B improves B to 3; its edge to D sets D to 6.",
+          "focus": [
+            "C",
+            "B:3",
+            "D:6"
+          ]
+        },
+        {
+          "title": "Improve D through B",
+          "explanation": "Pop B at distance 3. Relax B→D and lower D from 6 to 4. Mark predecessor[D]=B for path reconstruction.",
+          "focus": [
+            "B",
+            "D:4",
+            "pred[D]=B"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "DIJK-REAS-01",
+        "DIJK-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "Dijkstra on sparse graphs",
+      "publisher": "CP-Algorithms",
+      "url": "https://cp-algorithms.com/graph/dijkstra.html",
+      "relevance": "Details the non-negative-weight condition, priority queue implementation and stale-entry handling."
+    },
+    {
+      "title": "Shortest Paths",
+      "publisher": "NetworkX Documentation",
+      "url": "https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html",
+      "relevance": "A practical reference for shortest-path algorithms and their supported graph assumptions."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

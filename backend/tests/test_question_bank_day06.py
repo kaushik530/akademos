@@ -17,26 +17,32 @@ FULL_SEQUENCE = [
     "ARR-DIAG-01", "ARR-DIAG-02", "ARR-GUID-01", "ARR-REAS-01", "ARR-REAS-02",
     "STKQ-DIAG-01", "STKQ-DIAG-02", "STKQ-GUID-01", "STKQ-REAS-01", "STKQ-REAS-02",
     "REC-DIAG-01", "REC-DIAG-02", "REC-GUID-01", "REC-REAS-01", "REC-REAS-02",
-    "GRAPH-DIAG-01", "GRAPH-DIAG-02",
+    "BIGO-DIAG-01", "BIGO-DIAG-02", "BIGO-GUID-01", "BIGO-REAS-01", "BIGO-REAS-02",
+    "TREE-DIAG-01", "TREE-DIAG-02", "TREE-GUID-01", "TREE-REAS-01", "TREE-REAS-02",
+    "GRAPH-DIAG-01", "GRAPH-DIAG-02", "GRAPH-GUID-01", "GRAPH-REAS-01", "GRAPH-REAS-02",
     "MEMO-DIAG-01", "MEMO-DIAG-02", "MEMO-GUID-01", "MEMO-REAS-01", "MEMO-REAS-02",
-    "HEAP-DIAG-01", "HEAP-DIAG-02",
-    "DP-DIAG-01", "DP-DIAG-02",
-    "DIJK-DIAG-01", "DIJK-DIAG-02",
+    "HEAP-DIAG-01", "HEAP-DIAG-02", "HEAP-GUID-01", "HEAP-REAS-01", "HEAP-REAS-02",
+    "DP-DIAG-01", "DP-DIAG-02", "DP-GUID-01", "DP-GUID-02", "DP-REAS-01", "DP-REAS-02",
+    "DIJK-DIAG-01", "DIJK-DIAG-02", "DIJK-GUID-01", "DIJK-GUID-02", "DIJK-REAS-01", "DIJK-REAS-02",
 ]
 FUNDAMENTALS_SEQUENCE = [
     qid for qid in FULL_SEQUENCE if not qid.startswith(("DP-", "DIJK-"))
 ]
 NEW_IDS = {
-    "DP-DIAG-01", "DP-DIAG-02",
-    "DIJK-DIAG-01", "DIJK-DIAG-02",
-    "GRAPH-DIAG-01", "GRAPH-DIAG-02",
-    "HEAP-DIAG-01", "HEAP-DIAG-02",
+    "BIGO-DIAG-01", "BIGO-DIAG-02", "BIGO-GUID-01", "BIGO-REAS-01", "BIGO-REAS-02",
+    "TREE-DIAG-01", "TREE-DIAG-02", "TREE-GUID-01", "TREE-REAS-01", "TREE-REAS-02",
+    "GRAPH-GUID-01", "GRAPH-REAS-01", "GRAPH-REAS-02",
+    "HEAP-GUID-01", "HEAP-REAS-01", "HEAP-REAS-02",
+    "DP-GUID-01", "DP-GUID-02", "DP-REAS-01", "DP-REAS-02",
+    "DIJK-GUID-01", "DIJK-GUID-02", "DIJK-REAS-01", "DIJK-REAS-02",
 }
 EXPECTED_PRIMARY_KC = {
-    "DP-DIAG-01": "DP", "DP-DIAG-02": "DP",
-    "DIJK-DIAG-01": "DIJK", "DIJK-DIAG-02": "DIJK",
-    "GRAPH-DIAG-01": "GRAPH", "GRAPH-DIAG-02": "GRAPH",
-    "HEAP-DIAG-01": "HEAP", "HEAP-DIAG-02": "HEAP",
+    **{qid: "BIGO" for qid in ("BIGO-DIAG-01", "BIGO-DIAG-02", "BIGO-GUID-01", "BIGO-REAS-01", "BIGO-REAS-02")},
+    **{qid: "TREE" for qid in ("TREE-DIAG-01", "TREE-DIAG-02", "TREE-GUID-01", "TREE-REAS-01", "TREE-REAS-02")},
+    **{qid: "GRAPH" for qid in ("GRAPH-GUID-01", "GRAPH-REAS-01", "GRAPH-REAS-02")},
+    **{qid: "HEAP" for qid in ("HEAP-GUID-01", "HEAP-REAS-01", "HEAP-REAS-02")},
+    **{qid: "DP" for qid in ("DP-GUID-01", "DP-GUID-02", "DP-REAS-01", "DP-REAS-02")},
+    **{qid: "DIJK" for qid in ("DIJK-GUID-01", "DIJK-GUID-02", "DIJK-REAS-01", "DIJK-REAS-02")},
 }
 FORBIDDEN_PUBLIC_KEYS = {
     "answer", "expected", "accepted_variants", "explanation",
@@ -95,20 +101,21 @@ def _drain_sequence(client, headers, key_by_id, *, submit=True):
 
 def test_new_questions_schema_keys_and_distinct_stems(questions):
     by_id = {q.id: q for q in questions}
-    assert len(questions) == 28
+    assert len(questions) == 52
     assert set(by_id) >= NEW_IDS
-    assert len({q.stem.strip().lower() for q in questions}) == 28
+    assert len({q.stem.strip().lower() for q in questions}) == 52
 
     for qid, kc in EXPECTED_PRIMARY_KC.items():
         question = by_id[qid]
         assert question.kc == kc
-        assert question.kind == "diagnostic"
+        expected_kind = {"DIAG": "diagnostic", "GUID": "guided", "REAS": "reassess"}[qid.split("-")[1]]
+        assert question.kind == expected_kind
         assert question.reviewed_by is None
         assert "pending_peer_review" in question.review_status
         assert question.answer.expected.strip()
         if question.format == "typed":
             assert not question.options
-            assert question.also != [] or qid == "DIJK-DIAG-02"
+            assert all(tag for tag in question.also)
         else:
             assert question.options and len(question.options) == 4
             option_ids = {opt.id for opt in question.options}
@@ -148,17 +155,17 @@ def test_fundamentals_excludes_dp_and_dijk_and_completes(
     seen = _drain_sequence(client, headers, by_id)
     assert seen == FUNDAMENTALS_SEQUENCE
     assert not any(qid.startswith(("DP-", "DIJK-")) for qid in seen)
-    assert len(seen) == 24
+    assert len(seen) == 40
 
     db_session.expire_all()
     responses = (
         db_session.query(Response).filter(Response.user_id == user["id"]).all()
     )
-    assert len(responses) == 24
+    assert len(responses) == 40
     states = (
         db_session.query(BKTState).filter(BKTState.user_id == user["id"]).all()
     )
-    assert {s.kc_id for s in states} == {"ARR", "REC", "STKQ", "HEAP", "GRAPH", "MEMO"}
+    assert {s.kc_id for s in states} == {"ARR", "REC", "STKQ", "BIGO", "TREE", "HEAP", "GRAPH", "MEMO"}
 
 
 def test_no_preferences_keeps_full_bank_behavior(client, user_factory, questions):
@@ -171,7 +178,7 @@ def test_new_question_grading_and_no_answer_key_leakage(
     client, user_factory, db_session, questions
 ):
     new_questions = [q for q in questions if q.id in NEW_IDS]
-    assert len(new_questions) == 8
+    assert len(new_questions) == 24
     by_id = {q.id: q for q in new_questions}
 
     for question in new_questions:
@@ -217,7 +224,7 @@ def test_new_question_grading_and_no_answer_key_leakage(
         assert response.json()["correct"] is True
 
     db_session.expire_all()
-    assert db_session.query(Response).filter(Response.question_id.in_(NEW_IDS)).count() == 16
+    assert db_session.query(Response).filter(Response.question_id.in_(NEW_IDS)).count() == 48
 
 
 def test_only_primary_kc_gets_bkt_state_for_new_questions(
@@ -302,7 +309,7 @@ def test_diagnosis_recommends_graph_and_heap_probes_within_budget(
     assert len(result2.recommended_probes) <= 4
 
 
-def test_missing_tree_coverage_is_honest_and_not_a_weakness_claim(
+def test_tree_coverage_exists_but_unanswered_evidence_is_still_inconclusive(
     client, user_factory, db_session
 ):
     user, headers = user_factory()
@@ -323,15 +330,16 @@ def test_missing_tree_coverage_is_honest_and_not_a_weakness_claim(
     assert tree.is_soft_path
     assert tree.state == "inconclusive"
     assert "missing_evidence" in tree.reasons
-    assert "bank_missing" in tree.reasons
+    assert "bank_missing" not in tree.reasons
     assert "soft_prerequisite" in tree.reasons
     assert result.outcome == "insufficient_evidence"
     assert result.primary_root is None
 
     pool, _ = build_probe_pool(db_session, user["id"])
-    assert "TREE" not in pool
-    assert "BIGO" not in pool
-    assert not any(p.startswith(("TREE-", "BIGO-")) for p in result.recommended_probes)
+    assert "TREE" in pool
+    assert "BIGO" in pool
+    assert all(question_id.startswith("TREE-") for question_id in pool["TREE"])
+    assert all(question_id.startswith("BIGO-") for question_id in pool["BIGO"])
 
 
 def test_dp_target_question_available_and_dp_probe_pool_uses_existing_items(

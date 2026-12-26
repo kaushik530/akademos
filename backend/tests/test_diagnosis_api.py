@@ -461,7 +461,7 @@ def test_rejected_prerequisites_point_to_target_itself(
     assert findings["HEAP"]["state"] == "rejected"
 
 
-def test_soft_prerequisite_path_and_missing_bank_coverage_are_honest(
+def test_soft_prerequisite_path_with_available_bank_is_honest(
     client, user_factory, questions
 ):
     by_id = {q.id: q for q in questions}
@@ -480,7 +480,7 @@ def test_soft_prerequisite_path_and_missing_bank_coverage_are_honest(
     assert tree["is_soft_path"] is True
     assert tree["path"] == ["DIJK", "HEAP", "TREE"]
     assert "soft_prerequisite" in tree["reasons"]
-    assert "bank_missing" in tree["reasons"]
+    assert "bank_missing" not in tree["reasons"]
     # TREE's soft status never promotes it to primary root.
     assert body["primary_root_kc"] != "TREE"
 
@@ -568,7 +568,7 @@ def test_probe_limits_are_preserved(client, user_factory, questions):
         assert sum(probe_id.startswith(f"{kc}-") for probe_id in probe_ids) <= 2
 
 
-def test_missing_tree_coverage_produces_no_tree_probes(
+def test_tree_bank_is_available_but_soft_path_is_not_probed_first(
     client, user_factory, questions
 ):
     by_id = {q.id: q for q in questions}
@@ -578,7 +578,7 @@ def test_missing_tree_coverage_produces_no_tree_probes(
     response = client.get("/api/diagnosis/DIJK", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert "bank_missing" in _findings_by_kc(body)["TREE"]["reasons"]
+    assert "bank_missing" not in _findings_by_kc(body)["TREE"]["reasons"]
     assert not any(
         probe["id"].startswith("TREE-") for probe in body["recommended_probes"]
     )

@@ -11,7 +11,9 @@
     "options": null,
     "answer": {
       "expected": "15",
-      "accepted_variants": ["15"]
+      "accepted_variants": [
+        "15"
+      ]
     },
     "explanation": "f(5) = 5 * f(3), f(3) = 3 * f(1), and f(1) hits the base case and returns 1. Multiplying back up gives 5 * 3 * 1 = 15.",
     "author": "akademos_team",
@@ -21,7 +23,9 @@
   {
     "id": "REC-DIAG-02",
     "kc": "REC",
-    "also": ["STKQ"],
+    "also": [
+      "STKQ"
+    ],
     "kind": "diagnostic",
     "format": "mcq",
     "difficulty": 2,
@@ -70,7 +74,9 @@
     "options": null,
     "answer": {
       "expected": "7",
-      "accepted_variants": ["7"]
+      "accepted_variants": [
+        "7"
+      ]
     },
     "explanation": "Worked trace: calls(2) makes 2 calls to calls(1). Each calls(1) makes 2 calls to calls(0). Each calls(0) hits the base case and makes 0 further calls. Total invocations = 1 (for n=2) + 2 (for n=1) + 4 (for n=0) = 7.",
     "author": "akademos_team",
@@ -80,7 +86,9 @@
   {
     "id": "REC-REAS-01",
     "kc": "REC",
-    "also": ["ARR"],
+    "also": [
+      "ARR"
+    ],
     "kind": "reassess",
     "format": "typed",
     "difficulty": 2,
@@ -89,7 +97,9 @@
     "options": null,
     "answer": {
       "expected": "6",
-      "accepted_variants": ["6"]
+      "accepted_variants": [
+        "6"
+      ]
     },
     "explanation": "At i=0 (3 is odd -> 0), i=1 (4 is even -> 4), i=2 (7 is odd -> 0), i=3 (2 is even -> 2), and i=4 hits the base case 0. The sum is 0 + 4 + 0 + 2 + 0 = 6.",
     "author": "akademos_team",
@@ -114,17 +124,20 @@
       {
         "id": "b",
         "text": "Returning 1 when k == 0",
-        "misconception": "confuses_identity_base_case_with_infinite_loop"
+        "misconception": "confuses_identity_base_case_with_infinite_loop",
+        "feedback": "Returning the multiplicative identity at k = 0 is the correct base case and stops recursion."
       },
       {
         "id": "c",
         "text": "Multiplying by x after the recursive call returns",
-        "misconception": "believes_non_tail_multiplication_prevents_termination"
+        "misconception": "believes_non_tail_multiplication_prevents_termination",
+        "feedback": "Multiplying after the recursive call returns is valid. The recursive argument still decreases toward the base case."
       },
       {
         "id": "d",
         "text": "Passing x unchanged into the recursive call",
-        "misconception": "confuses_invariant_argument_with_progress_parameter"
+        "misconception": "confuses_invariant_argument_with_progress_parameter",
+        "feedback": "Keeping x unchanged is correct because x is the value being exponentiated. The exponent k must make progress."
       }
     ],
     "answer": {

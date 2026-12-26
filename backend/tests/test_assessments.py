@@ -13,6 +13,8 @@ def _assert_no_answer_key(payload: Any) -> None:
         "explanation",
         "misconception",
         "reviewed_by",
+        "feedback",
+        "misconception",
         "review_status",
         "author",
     }

@@ -190,12 +190,20 @@ def _result_for_response(
         )
 
     next_question = select_next_question(db, response.user_id, questions=questions)
+    misconception_feedback = None
+    if not response.correct and question.format == "mcq":
+        selected_option = next(
+            (option for option in (question.options or []) if option.id == response.answer),
+            None,
+        )
+        misconception_feedback = selected_option.feedback if selected_option else None
     return SubmitAssessmentResponse(
         question_id=response.question_id,
         correct=response.correct,
         explanation=question.explanation,
         label=label,
         next="question" if next_question is not None else "done",
+        misconception_feedback=misconception_feedback,
     )
 
 

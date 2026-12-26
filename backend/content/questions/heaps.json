@@ -2,7 +2,9 @@
   {
     "id": "HEAP-DIAG-01",
     "kc": "HEAP",
-    "also": ["ARR"],
+    "also": [
+      "ARR"
+    ],
     "kind": "diagnostic",
     "format": "typed",
     "difficulty": 2,
@@ -11,7 +13,9 @@
     "options": null,
     "answer": {
       "expected": "3",
-      "accepted_variants": ["3"]
+      "accepted_variants": [
+        "3"
+      ]
     },
     "explanation": "Insert 3 at index 6: [2, 5, 7, 10, 8, 9, 3]. Its parent is at index (6 - 1) // 2 = 2, which holds 7. Since 3 < 7, they swap: [2, 5, 3, 10, 8, 9, 7]. The new parent at index (2 - 1) // 2 = 0 holds 2, and 3 > 2, so sifting stops. Index 2 now holds 3.",
     "author": "akademos_team",
@@ -21,7 +25,9 @@
   {
     "id": "HEAP-DIAG-02",
     "kc": "HEAP",
-    "also": ["DIJK"],
+    "also": [
+      "DIJK"
+    ],
     "kind": "diagnostic",
     "format": "mcq",
     "difficulty": 2,
@@ -54,6 +60,97 @@
       "accepted_variants": []
     },
     "explanation": "Dijkstra repeatedly needs the unsettled vertex whose tentative distance is smallest. A binary min-heap keeps the minimum at the root and supports extract-min and decrease-key/insert updates in logarithmic time, unlike a stack or FIFO queue.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "HEAP-GUID-01",
+    "kc": "HEAP",
+    "also": [
+      "ARR"
+    ],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "A valid 0-based min-heap array is [1, 4, 2, 8, 6, 3, 5]. After extract-min, move the last value to the root and sift down by swapping with the smaller child. Give the final array.",
+    "options": null,
+    "answer": {
+      "expected": "[2, 4, 3, 8, 6, 5]",
+      "accepted_variants": [
+        "[2, 4, 3, 8, 6, 5]"
+      ]
+    },
+    "explanation": "Move 5 to the root. Swap it with 2, then compare it with children 3 and no right child; swap with 3. The final heap is [2,4,3,8,6,5].",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "HEAP-REAS-01",
+    "kc": "HEAP",
+    "also": [
+      "ARR"
+    ],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "In a zero-based binary heap array, what is the parent index of the element at index 11?",
+    "options": null,
+    "answer": {
+      "expected": "5",
+      "accepted_variants": [
+        "5"
+      ]
+    },
+    "explanation": "The parent index is floor((i−1)/2) = floor(10/2) = 5.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "HEAP-REAS-02",
+    "kc": "HEAP",
+    "also": [
+      "ARR"
+    ],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Which statement is guaranteed by a min-heap invariant?",
+    "options": [
+      {
+        "id": "a",
+        "text": "The entire array is sorted in ascending order.",
+        "misconception": "confuses_heap_order_with_sorted_order",
+        "feedback": "A heap only guarantees parent-child ordering. Siblings and separate subtrees are not fully sorted."
+      },
+      {
+        "id": "b",
+        "text": "Every parent value is no greater than either of its children.",
+        "misconception": null
+      },
+      {
+        "id": "c",
+        "text": "Every leaf is smaller than every internal node.",
+        "misconception": "overstates_parent_child_invariant",
+        "feedback": "The invariant compares each parent with its own children; it does not compare every leaf with every internal node."
+      },
+      {
+        "id": "d",
+        "text": "The root is always the most recently inserted value.",
+        "misconception": "confuses_heap_with_stack_order",
+        "feedback": "A heap is not a stack. The root is the minimum value, not necessarily the most recently inserted."
+      }
+    ],
+    "answer": {
+      "expected": "b",
+      "accepted_variants": []
+    },
+    "explanation": "A min-heap orders each parent against its children. It does not impose a total sorted order on siblings or unrelated subtrees.",
     "author": "akademos_team",
     "reviewed_by": null,
     "review_status": "author_checked_pending_peer_review"

@@ -1,0 +1,139 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-graphs-bfs-dfs",
+  "kc_id": "GRAPH",
+  "title": "Graphs, BFS and DFS: explore relationships without losing track",
+  "summary": "Graphs model relationships between entities. Breadth-first search and depth-first search systematically explore a graph, but they use different frontier structures and answer different questions.",
+  "learning_objectives": [
+    "Read directed and undirected adjacency-list representations.",
+    "Trace BFS with a queue and DFS with a stack or recursion.",
+    "Explain why visited tracking is required and when BFS gives shortest paths."
+  ],
+  "estimated_minutes": 30,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "graph-model",
+      "heading": "A graph is vertices plus edges",
+      "paragraphs": [
+        "A graph G = (V, E) contains vertices (nodes) and edges (relationships). Edges may be directed or undirected and may carry weights. An adjacency list stores, for each vertex, the vertices reachable by one outgoing edge. For a sparse graph, this representation usually uses O(V + E) space.",
+        "BFS explores in layers using a queue: it visits all vertices one edge away before vertices two edges away. In an unweighted graph, the first time BFS discovers a vertex gives a path with the fewest edges from the source. DFS follows one path as far as possible before backtracking; it is useful for reachability, components, cycle detection and ordering tasks, but does not generally produce shortest paths."
+      ],
+      "key_points": [
+        "BFS frontier: FIFO queue. DFS frontier: recursion stack or explicit stack.",
+        "Mark vertices visited to avoid repeated work and infinite cycling.",
+        "With adjacency lists, a full BFS or DFS traversal is O(V + E)."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "bfs-trace",
+      "heading": "Run BFS from A",
+      "scenario": "Use an undirected graph with edges A–B, A–C, B–D and C–E. Process neighbors in alphabetical order.",
+      "steps": [
+        {
+          "title": "Initialize",
+          "explanation": "Mark A visited and enqueue it. The queue is [A]. Set distance[A] = 0."
+        },
+        {
+          "title": "Expand A",
+          "explanation": "Dequeue A. Discover B and C, mark them visited immediately, set their distance to 1 and enqueue them. Queue: [B, C]."
+        },
+        {
+          "title": "Expand the next layer",
+          "explanation": "Dequeue B and discover D at distance 2. Then dequeue C and discover E at distance 2. The visit order is A, B, C, D, E."
+        }
+      ],
+      "takeaway": "BFS visits vertices in nondecreasing distance (edge count) from the source in an unweighted graph."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "GRAPH-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "dfs-shortest-path",
+      "heading": "DFS does not guarantee a shortest path",
+      "misconception": "“The first path DFS finds is the shortest route.”",
+      "correction": "DFS follows one branch deeply and can reach the target through a long path before a shorter path is explored. BFS is the standard choice for shortest paths measured by edge count in an unweighted graph.",
+      "why_it_matters": "Choosing DFS when shortest-path guarantees are required can return a valid but unnecessarily long route."
+    },
+    {
+      "type": "callout",
+      "id": "visited-before-enqueue",
+      "heading": "Mark visited when discovered",
+      "tone": "tip",
+      "body": "In BFS, mark a neighbor visited when you enqueue it, not only when you dequeue it. This prevents the same vertex from being queued multiple times through different parents."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "bfs-frontier",
+      "heading": "Watch the BFS frontier expand",
+      "visualization": "graph_walkthrough",
+      "purpose": "Make the queue and distance layers visible as vertices are discovered.",
+      "steps": [
+        {
+          "title": "Start at A",
+          "explanation": "Highlight A at distance 0 and place it in the queue.",
+          "focus": [
+            "A",
+            "0"
+          ]
+        },
+        {
+          "title": "Discover B and C",
+          "explanation": "Expand A. Mark B and C at distance 1 and append them to the queue in the chosen neighbor order.",
+          "focus": [
+            "B",
+            "C",
+            "1"
+          ]
+        },
+        {
+          "title": "Discover D and E",
+          "explanation": "Expand B and C. D and E are both at distance 2. The queue empties when all reachable vertices have been processed.",
+          "focus": [
+            "D",
+            "E",
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "GRAPH-REAS-01",
+        "GRAPH-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "Graph Traversal",
+      "publisher": "OpenDSA",
+      "url": "https://opendsa-server.cs.vt.edu/ODSA/Books/Everything/html/GraphTraversal.html",
+      "relevance": "Explains systematic graph traversal and the BFS/DFS distinction."
+    },
+    {
+      "title": "Traversal algorithms",
+      "publisher": "NetworkX Documentation",
+      "url": "https://networkx.org/documentation/stable/reference/algorithms/traversal.html",
+      "relevance": "A practical reference for BFS and DFS traversal behavior and implementation."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

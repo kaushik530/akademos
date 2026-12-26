@@ -2,7 +2,9 @@
   {
     "id": "ARR-DIAG-01",
     "kc": "ARR",
-    "also": ["BIGO"],
+    "also": [
+      "BIGO"
+    ],
     "kind": "diagnostic",
     "format": "typed",
     "difficulty": 1,
@@ -11,7 +13,9 @@
     "options": null,
     "answer": {
       "expected": "3",
-      "accepted_variants": ["3"]
+      "accepted_variants": [
+        "3"
+      ]
     },
     "explanation": "The minimum of [4, 1, 7, 3] is 1 at index 1. Swapping it with index 0 gives [1, 4, 7, 3], so index 3 still holds 3.",
     "author": "akademos_team",
@@ -21,7 +25,9 @@
   {
     "id": "ARR-DIAG-02",
     "kc": "ARR",
-    "also": ["BIGO"],
+    "also": [
+      "BIGO"
+    ],
     "kind": "diagnostic",
     "format": "mcq",
     "difficulty": 1,
@@ -61,7 +67,9 @@
   {
     "id": "ARR-GUID-01",
     "kc": "ARR",
-    "also": ["BIGO"],
+    "also": [
+      "BIGO"
+    ],
     "kind": "guided",
     "format": "typed",
     "difficulty": 2,
@@ -70,7 +78,9 @@
     "options": null,
     "answer": {
       "expected": "4",
-      "accepted_variants": ["4"]
+      "accepted_variants": [
+        "4"
+      ]
     },
     "explanation": "Worked trace: low = 0 and high = 6, so mid = 0 + (6 - 0) // 2 = 3. arr[3] = 8. Because 10 > 8, the target must be to the right, so low becomes mid + 1 = 4.",
     "author": "akademos_team",
@@ -89,7 +99,9 @@
     "options": null,
     "answer": {
       "expected": "9",
-      "accepted_variants": ["9"]
+      "accepted_variants": [
+        "9"
+      ]
     },
     "explanation": "best starts at 5. Comparing index 1 gives max(5, 2) = 5. Comparing index 2 gives max(5, 9) = 9. After three elements, best is 9.",
     "author": "akademos_team",
@@ -114,17 +126,20 @@
       {
         "id": "b",
         "text": "while left <= right",
-        "misconception": "swaps_the_middle_element_with_itself_and_misreads_the_stopping_condition"
+        "misconception": "swaps_the_middle_element_with_itself_and_misreads_the_stopping_condition",
+        "feedback": "The pointers meet at the middle element. Swapping it with itself is unnecessary; stop when left is no longer less than right."
       },
       {
         "id": "c",
         "text": "while left != right",
-        "misconception": "keeps_looping_after_the_pointers_cross_on_even_length_arrays"
+        "misconception": "keeps_looping_after_the_pointers_cross_on_even_length_arrays",
+        "feedback": "On even-length arrays the pointers cross rather than become equal. Use the strict left < right condition to stop in both even and odd cases."
       },
       {
         "id": "d",
         "text": "while left > right",
-        "misconception": "uses_a_reversed_comparison_so_the_loop_never_starts"
+        "misconception": "uses_a_reversed_comparison_so_the_loop_never_starts",
+        "feedback": "The pointers begin with left smaller than right, so this condition prevents the loop from starting."
       }
     ],
     "answer": {

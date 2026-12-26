@@ -247,7 +247,8 @@ def test_learner_facing_response_has_no_raw_probabilities(
         question.answer.expected,
         "abababab-abab-4bab-8bab-abababababab",
     )
-    assert set(body) == {"question_id", "correct", "explanation", "label", "next"}
+    assert set(body) == {"question_id", "correct", "explanation", "label", "next", "misconception_feedback"}
+    assert body["misconception_feedback"] is None
     assert "p_known" not in body
     assert "probability" not in body
 

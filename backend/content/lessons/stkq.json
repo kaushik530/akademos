@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-stack-queue",
+  "kc_id": "STKQ",
+  "title": "Stacks and queues: control the order of access",
+  "summary": "Stacks and queues are linear structures defined by the order in which items leave. Their access rules make them useful for call management, undo history, scheduling and breadth-first processing.",
+  "learning_objectives": [
+    "Distinguish LIFO stack behavior from FIFO queue behavior.",
+    "Trace push/pop and enqueue/dequeue operations.",
+    "Choose a suitable representation and recognize empty-structure cases."
+  ],
+  "estimated_minutes": 22,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "access-rules",
+      "heading": "The removal rule defines the structure",
+      "paragraphs": [
+        "A stack follows last-in, first-out (LIFO): the most recently added item is the next one removed. The usual operations are push (add to the top), pop (remove and return the top item) and peek (inspect the top without removing it). A stack is useful when the newest unfinished task must be handled first, as with nested function calls or undo history.",
+        "A queue follows first-in, first-out (FIFO): the earliest item added is the next one removed. Enqueue adds at the rear; dequeue removes from the front. Queues are useful for fair waiting lines and breadth-first search. A deque (double-ended queue) supports insertion and removal at both ends, and can implement either rule."
+      ],
+      "key_points": [
+        "Stack: LIFO; push/pop at one end.",
+        "Queue: FIFO; enqueue at the rear, dequeue at the front.",
+        "A queue should not shift every remaining item on each dequeue; use a circular buffer or deque."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "stack-queue-trace",
+      "heading": "The same arrivals, different removal order",
+      "scenario": "Items A, B and C arrive in that order. Insert all three, then remove two.",
+      "steps": [
+        {
+          "title": "Apply stack operations",
+          "explanation": "Push A, then B, then C. The top is C. Two pops return C followed by B; A remains."
+        },
+        {
+          "title": "Apply queue operations",
+          "explanation": "Enqueue A, then B, then C. The front is A. Two dequeues return A followed by B; C remains."
+        },
+        {
+          "title": "Compare the outcomes",
+          "explanation": "Both structures contain the same items, but their access rules produce different removal orders.",
+          "code": "stack: push(A), push(B), push(C) → pop() = C\nqueue: enqueue(A), enqueue(B), enqueue(C) → dequeue() = A"
+        }
+      ],
+      "takeaway": "The order of insertion alone does not determine removal order; the structure’s access rule does."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "STKQ-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "queue-as-stack",
+      "heading": "A queue is not a stack with different names",
+      "misconception": "“Both structures remove the most convenient item, so either one works.”",
+      "correction": "The required order is part of the algorithm. Replacing FIFO with LIFO can change traversal order and can break fairness or shortest-path guarantees in unweighted BFS.",
+      "why_it_matters": "A data structure is selected for its invariant and operations, not just because it stores a collection."
+    },
+    {
+      "type": "callout",
+      "id": "empty-pop",
+      "heading": "Handle empty structures explicitly",
+      "tone": "warning",
+      "body": "Pop and dequeue on an empty structure must follow a defined contract: return an empty result, raise an error or be prevented by a size check. Do not read an uninitialized slot."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "lifo-fifo-trace",
+      "heading": "Compare LIFO and FIFO",
+      "visualization": "array_trace",
+      "purpose": "Make the removal rule visible while the same three items enter both structures.",
+      "steps": [
+        {
+          "title": "Insert A, B and C",
+          "explanation": "Place the items in arrival order. For the stack, each new item goes on top; for the queue, each new item goes at the rear.",
+          "focus": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "title": "Remove once",
+          "explanation": "The stack returns C from the top. The queue returns A from the front.",
+          "focus": [
+            "C",
+            "A"
+          ]
+        },
+        {
+          "title": "Remove again",
+          "explanation": "The stack returns B; the queue returns B. A and C respectively remain.",
+          "focus": [
+            "B"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "STKQ-REAS-01",
+        "STKQ-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "collections.deque — Container datatypes",
+      "publisher": "Python Software Foundation",
+      "url": "https://docs.python.org/3/library/collections.html#collections.deque",
+      "relevance": "Documents efficient operations at both ends of a deque, a practical queue implementation."
+    },
+    {
+      "title": "ArrayDeque",
+      "publisher": "Oracle Java SE API",
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html",
+      "relevance": "A primary API reference for a resizable deque that can be used as a stack or queue."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

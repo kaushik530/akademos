@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-arrays",
+  "kc_id": "ARR",
+  "title": "Arrays: ordered data and direct access",
+  "summary": "An array organizes values into indexed positions. Understanding the relationship between position, bounds and updates makes it easier to choose loops and reason about the cost of common operations.",
+  "learning_objectives": [
+    "Explain how an index identifies a position rather than a stored value.",
+    "Trace indexed reads, updates and a bounded traversal.",
+    "Recognize when insertion or deletion requires shifting elements."
+  ],
+  "estimated_minutes": 20,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "array-model",
+      "heading": "Think in positions, not values",
+      "paragraphs": [
+        "An array is an ordered sequence. Each element occupies a position, and an index names that position. In many common languages, including Python, Java and C++, indexing starts at zero: the first element is at index 0 and the last element of a sequence of length n is at index n − 1. Always check the language and data structure contract rather than assuming every collection uses the same convention.",
+        "The array model makes indexed access constant time: once the index is known, the structure can locate that position directly. Iterating through n elements still takes O(n) time. Inserting or deleting near the beginning of a contiguous array-backed sequence can require shifting later elements, so the operation may also take O(n)."
+      ],
+      "key_points": [
+        "Valid zero-based indices are 0 through n − 1 in the common model.",
+        "Indexed access is O(1); a full traversal is O(n).",
+        "Insertion/deletion in the middle can require O(n) shifts."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "read-and-update",
+      "heading": "Read and update an indexed value",
+      "scenario": "Given values = [7, 12, 18, 25], read the value at index 2, then replace it with 20.",
+      "steps": [
+        {
+          "title": "Check the valid range",
+          "explanation": "The sequence length is 4, so its valid zero-based indices are 0, 1, 2 and 3."
+        },
+        {
+          "title": "Read the position",
+          "explanation": "Index 2 refers to the third position. The value stored there is 18."
+        },
+        {
+          "title": "Update the same position",
+          "explanation": "Assign 20 to index 2. The sequence becomes [7, 12, 20, 25]; the other positions do not move.",
+          "code": "values[2] = 20"
+        }
+      ],
+      "takeaway": "An index selects a position. The value at that position can change without changing the position itself."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "ARR-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "index-is-value",
+      "heading": "An index is not a value search",
+      "misconception": "“The value 18 is at index 18,” or “index 2 means the value 2.”",
+      "correction": "An index is a position label. Finding a value by scanning is a different operation and may take O(n) time.",
+      "why_it_matters": "Confusing value lookup with indexed access leads to incorrect algorithms and complexity estimates."
+    },
+    {
+      "type": "callout",
+      "id": "array-bounds",
+      "heading": "Bounds are part of correctness",
+      "tone": "warning",
+      "body": "Before accessing index i, verify 0 ≤ i < n for a zero-based sequence. An empty array has no valid element index; its length is 0."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "array-index-trace",
+      "heading": "Trace an indexed read",
+      "visualization": "array_trace",
+      "purpose": "Show that the index points to a position while the value is stored at that position.",
+      "steps": [
+        {
+          "title": "Lay out the sequence",
+          "explanation": "Draw four adjacent positions and label them 0, 1, 2 and 3. Place 7, 12, 18 and 25 inside them.",
+          "focus": [
+            "0",
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "title": "Select index 2",
+          "explanation": "Highlight the third position, not the number 2 as a stored value. Read 18 from that cell.",
+          "focus": [
+            "2",
+            "18"
+          ]
+        },
+        {
+          "title": "Update the cell",
+          "explanation": "Replace 18 with 20 while leaving the other positions and indices unchanged.",
+          "focus": [
+            "2",
+            "20"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "ARR-REAS-01",
+        "ARR-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "Array",
+      "publisher": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array",
+      "relevance": "A language-specific reference for JavaScript array indexing, mutation and iteration."
+    },
+    {
+      "title": "Data Structures — Lists",
+      "publisher": "Python Software Foundation",
+      "url": "https://docs.python.org/3/tutorial/datastructures.html",
+      "relevance": "A primary reference for Python list operations and sequence behavior."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

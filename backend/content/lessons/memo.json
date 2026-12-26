@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-memoization",
+  "kc_id": "MEMO",
+  "title": "Memoization: remember solutions to repeated subproblems",
+  "summary": "Memoization turns a recursive solution into a cached one by storing results for states that have already been solved. It is most useful when different branches of a recursion revisit the same subproblem.",
+  "learning_objectives": [
+    "Recognize overlapping subproblems in a recursive call tree.",
+    "Choose a complete cache key for a state.",
+    "Estimate time and space from the number of distinct states and transitions."
+  ],
+  "estimated_minutes": 25,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "memoization-model",
+      "heading": "Cache by state, not by call position",
+      "paragraphs": [
+        "Memoization is a top-down technique: keep the recursive formulation, but store each computed result in a cache. When the same state is requested again, return the cached result instead of solving it from scratch. This avoids repeated work when the problem has overlapping subproblems.",
+        "A state key must include every parameter that can change the answer. If a function depends on both index and remaining capacity, caching only by index is incorrect. For many dynamic-programming problems, the number of distinct states bounds the number of cache entries, and the total work is approximately the number of states multiplied by the work needed to compute each state."
+      ],
+      "key_points": [
+        "A cache maps a complete state to its computed result.",
+        "Memoization avoids recomputing identical states.",
+        "Space includes cached results and the active recursion stack."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "fibonacci-cache",
+      "heading": "Turn Fibonacci recursion into memoization",
+      "scenario": "F(n) = F(n − 1) + F(n − 2), with F(0) = 0 and F(1) = 1. Compute F(5).",
+      "steps": [
+        {
+          "title": "Observe repeated states",
+          "explanation": "Naive recursion computes F(3) through both F(4) and F(3) branches; F(2) is repeated even more often."
+        },
+        {
+          "title": "Cache base cases and results",
+          "explanation": "Store F(0)=0 and F(1)=1. To compute F(2), request F(1) and F(0), then cache F(2)=1. Continue upward, caching each new value."
+        },
+        {
+          "title": "Reuse cached values",
+          "explanation": "F(5) = F(4)+F(3) = 3+2 = 5. Each state from 0 through 5 is computed once.",
+          "code": "memo = {0: 0, 1: 1}\ndef fib(n):\n    if n not in memo:\n        memo[n] = fib(n - 1) + fib(n - 2)\n    return memo[n]"
+        }
+      ],
+      "takeaway": "The recursive definition remains recognizable, but repeated states are solved only once."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "MEMO-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "incomplete-cache-key",
+      "heading": "A partial cache key can return a wrong answer",
+      "misconception": "“If two calls share the same index, they are the same state.”",
+      "correction": "They are the same state only if every input that affects the result also matches. For a knapsack-style state, (index, remaining capacity) differs from (index, another capacity).",
+      "why_it_matters": "An incomplete key silently merges distinct subproblems and produces incorrect results, not merely slower performance."
+    },
+    {
+      "type": "callout",
+      "id": "memo-space",
+      "heading": "Memoization trades memory for repeated work",
+      "tone": "note",
+      "body": "A cache consumes memory proportional to the number of stored states. It also retains recursive call depth. If the state space is very large or recursion depth is unsafe, a bottom-up table may be a better implementation."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "memo-cache-trace",
+      "heading": "Watch repeated calls become cache hits",
+      "visualization": "recursion_tree",
+      "purpose": "Compare the recursive call tree before and after caching.",
+      "steps": [
+        {
+          "title": "Expand without a cache",
+          "explanation": "Draw F(5) branching to F(4) and F(3). Show F(3) and F(2) appearing in multiple branches.",
+          "focus": [
+            "F(3)",
+            "F(2)"
+          ]
+        },
+        {
+          "title": "Compute and store a state",
+          "explanation": "When F(3) is first solved, store its value in the memo table.",
+          "focus": [
+            "F(3)",
+            "memo"
+          ]
+        },
+        {
+          "title": "Reuse the stored result",
+          "explanation": "When another branch requests F(3), return the cached value without expanding its children again.",
+          "focus": [
+            "F(3)",
+            "cache hit"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "MEMO-REAS-01",
+        "MEMO-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "functools — Higher-order functions and operations on callable objects",
+      "publisher": "Python Software Foundation",
+      "url": "https://docs.python.org/3/library/functools.html#functools.lru_cache",
+      "relevance": "Documents a standard memoization decorator and its cache behavior."
+    },
+    {
+      "title": "Introduction to Dynamic Programming",
+      "publisher": "CP-Algorithms",
+      "url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html",
+      "relevance": "Explains overlapping subproblems, memoization and state-based complexity."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

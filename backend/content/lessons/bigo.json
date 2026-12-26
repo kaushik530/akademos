@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-big-o",
+  "kc_id": "BIGO",
+  "title": "Big-O: reason about how work grows",
+  "summary": "Asymptotic analysis describes how an algorithm’s time or space requirements grow with input size. It helps compare approaches without confusing machine speed, constant factors and input-dependent work.",
+  "learning_objectives": [
+    "Count input-dependent operations in simple loops.",
+    "Distinguish constant, logarithmic, linear and quadratic growth.",
+    "State whether a bound is worst-case, average-case or tied to explicit assumptions."
+  ],
+  "estimated_minutes": 25,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "growth-rates",
+      "heading": "Focus on growth as n becomes large",
+      "paragraphs": [
+        "Big-O describes an asymptotic upper bound: beyond some input size, the measured function grows no faster than a constant multiple of the comparison function. In introductory algorithm analysis, it is commonly used to describe an algorithm’s worst-case growth, but the case being analyzed must be stated. Big-O by itself does not mean “worst case”; average-case and best-case functions can also be expressed with Big-O.",
+        "A single loop over n items performs O(n) work. Two independent nested loops over n items perform O(n²) work. A loop that doubles its index each time performs O(log n) iterations because the number of doublings needed to reach n is logarithmic. When adding terms, the highest-growth term dominates asymptotically: 3n² + 5n + 8 is O(n²)."
+      ],
+      "key_points": [
+        "Time and auxiliary space are separate quantities; analyze both.",
+        "Drop constant factors and lower-order terms for asymptotic comparison.",
+        "Always state the input parameter and the case/assumptions being analyzed."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "loop-complexity",
+      "heading": "Count the iterations, not the lines",
+      "scenario": "Compare three snippets where n is a positive input size.",
+      "steps": [
+        {
+          "title": "Single loop",
+          "explanation": "The loop body runs once for each of n items: n operations up to constant work per iteration. Growth is O(n).",
+          "code": "for i in range(n):\n    process(i)"
+        },
+        {
+          "title": "Nested loops",
+          "explanation": "For each of n outer iterations, the inner loop runs n times. The body executes n × n = n² times. Growth is O(n²).",
+          "code": "for i in range(n):\n    for j in range(n):\n        process(i, j)"
+        },
+        {
+          "title": "Doubling loop",
+          "explanation": "The variable takes values 1, 2, 4, 8, … until it reaches n. After k iterations it is 2^k, so k is about log₂(n). Growth is O(log n).",
+          "code": "i = 1\nwhile i < n:\n    i *= 2"
+        }
+      ],
+      "takeaway": "Count how the number of executions changes with n; source-code line count is not a complexity analysis."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "BIGO-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "big-o-is-exact-time",
+      "heading": "Big-O is not a stopwatch prediction",
+      "misconception": "“An O(n) program always runs faster than an O(n log n) program for every input.”",
+      "correction": "Big-O describes asymptotic growth, not exact runtime. Constants, memory access, implementation and input sizes matter. An O(n²) method can be faster for tiny inputs than a more complex alternative.",
+      "why_it_matters": "Use asymptotic analysis to understand scaling, then measure real performance when engineering decisions require it."
+    },
+    {
+      "type": "callout",
+      "id": "hash-average-case",
+      "heading": "Expected constant time needs an assumption",
+      "tone": "note",
+      "body": "Hash-table lookup is commonly described as expected or average O(1) under a suitable hash distribution and load-factor policy. Worst-case lookup can be O(n). State the case rather than presenting the average as a guarantee."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "growth-curve-comparison",
+      "heading": "Compare growth rates",
+      "visualization": "complexity_comparison",
+      "purpose": "Show how iteration counts diverge as the input size grows.",
+      "steps": [
+        {
+          "title": "Small input",
+          "explanation": "At n = 8, linear work is 8, logarithmic work is about 3 doublings, and quadratic work is 64 pairings.",
+          "focus": [
+            "log n",
+            "n",
+            "n²"
+          ]
+        },
+        {
+          "title": "Increase input size",
+          "explanation": "When n doubles, linear work roughly doubles, quadratic work roughly quadruples, and logarithmic work increases by about one iteration.",
+          "focus": [
+            "2n",
+            "4n²",
+            "log n + 1"
+          ]
+        },
+        {
+          "title": "State the model",
+          "explanation": "Label the input size, whether the count is time or space, and whether it is worst-case or expected.",
+          "focus": [
+            "input n",
+            "case",
+            "time/space"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "BIGO-REAS-01",
+        "BIGO-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "Big-O notation",
+      "publisher": "NIST Dictionary of Algorithms and Data Structures",
+      "url": "https://xlinux.nist.gov/dads/HTML/bigOnotation.html",
+      "relevance": "A concise reference definition of asymptotic upper bounds."
+    },
+    {
+      "title": "Lecture Notes — Introduction to Algorithms",
+      "publisher": "MIT OpenCourseWare, 6.006",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/",
+      "relevance": "Course material for algorithm analysis and growth-rate reasoning."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

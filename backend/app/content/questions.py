@@ -21,6 +21,7 @@ class MCQOption(BaseModel):
     id: str = Field(..., min_length=1)
     text: str = Field(..., min_length=1)
     misconception: str | None = None
+    feedback: str | None = None
 
     @field_validator("id", "text")
     @classmethod

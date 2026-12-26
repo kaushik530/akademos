@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-heaps",
+  "kc_id": "HEAP",
+  "title": "Heaps: keep the highest-priority item at the root",
+  "summary": "A binary heap is a complete binary tree stored compactly in an array. Its heap-order invariant makes the minimum or maximum item easy to inspect while keeping insertion and removal logarithmic.",
+  "learning_objectives": [
+    "Explain completeness and the min-heap/max-heap order invariant.",
+    "Map parent and child positions in an array representation.",
+    "Trace insertion and extract-min using sift-up and sift-down."
+  ],
+  "estimated_minutes": 26,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "heap-invariant",
+      "heading": "A heap is partially ordered, not fully sorted",
+      "paragraphs": [
+        "A binary heap is a complete binary tree: every level is full except possibly the last, and the last level is filled from left to right. In a min-heap, every parent is no greater than its children, so the root contains the minimum item. A max-heap reverses the comparison.",
+        "Because the tree is complete, it can be stored in an array without explicit child pointers. With zero-based indexing, node i has left child 2i+1, right child 2i+2 and (when i > 0) parent floor((i−1)/2). Insertion adds at the end and sifts upward; extract-min moves the last item to the root and sifts downward."
+      ],
+      "key_points": [
+        "Peek at the root: O(1).",
+        "Push and extract-min: O(log n) because heap height is O(log n).",
+        "Building a heap bottom-up can be O(n); the array is not globally sorted."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "heap-push",
+      "heading": "Insert 2 into a min-heap",
+      "scenario": "Start with the min-heap array [3, 7, 5, 10, 9, 8]. Insert the value 2.",
+      "steps": [
+        {
+          "title": "Append at the next open leaf",
+          "explanation": "Completeness requires appending 2 at index 6. The array becomes [3, 7, 5, 10, 9, 8, 2]."
+        },
+        {
+          "title": "Compare with its parent",
+          "explanation": "Index 6 has parent floor((6−1)/2)=2, whose value is 5. Since 2 is smaller, swap them. The array becomes [3, 7, 2, 10, 9, 8, 5]."
+        },
+        {
+          "title": "Continue sifting up",
+          "explanation": "Index 2 has parent index 0, whose value is 3. Swap again. The final heap is [2, 7, 3, 10, 9, 8, 5].",
+          "code": "parent(i) = (i - 1) // 2"
+        }
+      ],
+      "takeaway": "Insertion preserves completeness by appending at the end, then restores heap order by sifting upward."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "HEAP-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "heap-is-sorted",
+      "heading": "Heap order does not sort the entire array",
+      "misconception": "“If the root is the minimum, every later array position is larger than the previous one.”",
+      "correction": "The invariant compares each parent with its children. Siblings and unrelated subtrees are not necessarily ordered relative to one another.",
+      "why_it_matters": "A heap supports efficient priority access; use a sorting algorithm or repeated extraction when a fully sorted sequence is required."
+    },
+    {
+      "type": "callout",
+      "id": "heap-child-index",
+      "heading": "Check the child index before accessing it",
+      "tone": "warning",
+      "body": "For a zero-based array of length n, a left child exists only when 2i+1 < n; a right child exists only when 2i+2 < n. Sift-down must handle nodes with zero, one or two children."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "heap-sift-up",
+      "heading": "Follow sift-up after insertion",
+      "visualization": "array_trace",
+      "purpose": "Connect the array index calculations to the complete-tree shape and the parent-child invariant.",
+      "steps": [
+        {
+          "title": "Append the new leaf",
+          "explanation": "Place 2 at index 6, the next available position in level order.",
+          "focus": [
+            "6",
+            "2"
+          ]
+        },
+        {
+          "title": "Swap with parent",
+          "explanation": "Compare index 6 with parent index 2. Swap 2 and 5 because a min-heap parent cannot be larger than its child.",
+          "focus": [
+            "6",
+            "2",
+            "5"
+          ]
+        },
+        {
+          "title": "Restore the root invariant",
+          "explanation": "Compare the new index 2 with parent index 0. Swap with 3; stop because 2 is now the root.",
+          "focus": [
+            "2",
+            "0",
+            "3"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "HEAP-REAS-01",
+        "HEAP-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "heapq — Heap queue algorithm",
+      "publisher": "Python Software Foundation",
+      "url": "https://docs.python.org/3/library/heapq.html",
+      "relevance": "A primary reference for min-heap operations, heap invariants and heap construction."
+    },
+    {
+      "title": "std::priority_queue",
+      "publisher": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/priority_queue.html",
+      "relevance": "Documents a common C++ priority-queue adaptor and its ordering behavior."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

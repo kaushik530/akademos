@@ -1,0 +1,155 @@
+[
+  {
+    "id": "BIGO-DIAG-01",
+    "kc": "BIGO",
+    "also": [
+      "ARR"
+    ],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "A program runs an outer loop n times and, for each outer iteration, an inner loop n times. Ignoring constant work, what is the time complexity?",
+    "options": null,
+    "answer": {
+      "expected": "O(n^2)",
+      "accepted_variants": [
+        "O(n^2)"
+      ]
+    },
+    "explanation": "The inner body executes n×n times, so the growth is quadratic.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "BIGO-DIAG-02",
+    "kc": "BIGO",
+    "also": [
+      "HEAP"
+    ],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A loop starts with i=1 and multiplies i by 3 each iteration until i >= n. What is its iteration growth?",
+    "options": [
+      {
+        "id": "a",
+        "text": "O(1)",
+        "misconception": "assumes_fixed_iteration_count"
+      },
+      {
+        "id": "b",
+        "text": "O(log n)",
+        "misconception": null
+      },
+      {
+        "id": "c",
+        "text": "O(n)",
+        "misconception": "confuses_value_growth_with_linear_increment"
+      },
+      {
+        "id": "d",
+        "text": "O(n log n)",
+        "misconception": "adds_an_unrelated_linear_factor"
+      }
+    ],
+    "answer": {
+      "expected": "b",
+      "accepted_variants": []
+    },
+    "explanation": "After k iterations i=3^k; reaching n requires k=O(log n) iterations.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "BIGO-GUID-01",
+    "kc": "BIGO",
+    "also": [
+      "HEAP"
+    ],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 1,
+    "difficulty_basis": "author_estimate",
+    "stem": "What is the asymptotic Big-O upper bound for f(n) = 5n^3 + 2n^2 + 100?",
+    "options": null,
+    "answer": {
+      "expected": "O(n^3)",
+      "accepted_variants": [
+        "O(n^3)"
+      ]
+    },
+    "explanation": "The highest-order term n^3 dominates as n grows; constants and lower-order terms are omitted.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "BIGO-REAS-01",
+    "kc": "BIGO",
+    "also": [],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "State the usual expected/average lookup time and worst-case lookup time for a hash table under a conventional implementation.",
+    "options": null,
+    "answer": {
+      "expected": "expected O(1), worst O(n)",
+      "accepted_variants": [
+        "expected O(1); worst O(n)",
+        "average O(1), worst O(n)"
+      ]
+    },
+    "explanation": "With a suitable hash distribution and load-factor management, lookup is expected O(1); collisions can degrade worst-case lookup to O(n).",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "BIGO-REAS-02",
+    "kc": "BIGO",
+    "also": [],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "An outer loop runs n times. Inside it, a variable starts at 1 and doubles until it reaches n. What is the total time complexity?",
+    "options": [
+      {
+        "id": "a",
+        "text": "O(log n)",
+        "misconception": "ignores_the_outer_loop",
+        "feedback": "This counts only the doubling loop. The outer loop repeats that logarithmic work n times."
+      },
+      {
+        "id": "b",
+        "text": "O(n)",
+        "misconception": "drops_the_inner_logarithmic_factor",
+        "feedback": "The inner loop does not take constant time; doubling reaches n in logarithmically many steps."
+      },
+      {
+        "id": "c",
+        "text": "O(n^2)",
+        "misconception": "treats_doubling_as_linear",
+        "feedback": "The inner variable doubles, so its iterations grow logarithmically rather than linearly."
+      },
+      {
+        "id": "d",
+        "text": "O(n log n)",
+        "misconception": null
+      }
+    ],
+    "answer": {
+      "expected": "d",
+      "accepted_variants": []
+    },
+    "explanation": "The inner loop takes O(log n) iterations and repeats n times, giving O(n log n).",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]

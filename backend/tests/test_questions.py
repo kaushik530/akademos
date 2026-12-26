@@ -27,46 +27,31 @@ def _raw_canonical_questions() -> list[dict]:
     return items
 
 
-def test_canonical_questions_load_and_meet_day2_allocation():
+def test_canonical_questions_load_and_meet_day13_allocation():
     graph = load_graph()
     questions = load_questions(graph=graph)
-    assert len(questions) == 28
-    assert len({q.id for q in questions}) == 28
+    assert len(questions) == 52
+    assert len({q.id for q in questions}) == 52
 
-    groups = {
-        kc: [q for q in questions if q.kc == kc]
-        for kc in ("REC", "MEMO", "ARR", "STKQ")
-    }
-    for kc, group in groups.items():
-        assert len(group) == 5, kc
-        assert sum(1 for q in group if q.kind == "diagnostic") == 2, kc
-        assert sum(1 for q in group if q.kind == "guided") == 1, kc
-        assert sum(1 for q in group if q.kind == "reassess") == 2, kc
-
-    # Day 6: two diagnostic items per newly covered KC (DP/DIJK targets and
-    # GRAPH/HEAP prerequisites for Dijkstra). Guided/reassess items were not
-    # authored for these KCs; this limitation is documented in Day 6 docs.
-    for kc in ("DP", "DIJK", "GRAPH", "HEAP"):
-        group = [q for q in questions if q.kc == kc]
-        assert len(group) == 2, kc
-        assert all(q.kind == "diagnostic" for q in group), kc
-        assert {q.format for q in group} == {"typed", "mcq"}, kc
+    for kc in graph.kcs:
+        group = [q for q in questions if q.kc == kc.id]
+        expected_guided = 2 if kc.id in {"DP", "DIJK"} else 1
+        assert len(group) == (6 if kc.id in {"DP", "DIJK"} else 5), kc.id
+        assert sum(1 for q in group if q.kind == "diagnostic") == 2, kc.id
+        assert sum(1 for q in group if q.kind == "guided") == expected_guided, kc.id
+        assert sum(1 for q in group if q.kind == "reassess") == 2, kc.id
 
     typed_count = sum(1 for q in questions if q.format == "typed")
-    assert typed_count >= 10
+    assert typed_count >= 20
 
-    new_questions = [q for q in questions if q.kc in {"ARR", "STKQ"}]
-    assert len(new_questions) == 10
-    assert sum(1 for q in new_questions if q.format == "typed") >= 5
-
-    # Reassessment stems must be distinct from diagnostic/guided stems
+    # Reassessment stems must be distinct from diagnostic/guided stems.
     non_reassess_stems = {q.stem.strip().lower() for q in questions if q.kind != "reassess"}
     reassess_stems = {q.stem.strip().lower() for q in questions if q.kind == "reassess"}
     assert non_reassess_stems.isdisjoint(reassess_stems)
 
-    # Review status must honestly reflect pending peer review
+    # Review status must honestly reflect pending human peer review.
     assert all(q.reviewed_by is None for q in questions)
-    assert all("pending" in q.review_status for q in questions)
+    assert all("pending_peer_review" in q.review_status for q in questions)
 
 
 def test_questions_reject_unknown_kcs_and_duplicates():

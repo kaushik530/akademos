@@ -2,7 +2,9 @@
   {
     "id": "DIJK-DIAG-01",
     "kc": "DIJK",
-    "also": ["GRAPH"],
+    "also": [
+      "GRAPH"
+    ],
     "kind": "diagnostic",
     "format": "typed",
     "difficulty": 3,
@@ -11,7 +13,9 @@
     "options": null,
     "answer": {
       "expected": "6",
-      "accepted_variants": ["6"]
+      "accepted_variants": [
+        "6"
+      ]
     },
     "explanation": "Start with dist[S] = 0. Relaxing S gives dist[A] = 2 and dist[B] = 5. Extracting A (distance 2) relaxes B to min(5, 2 + 1) = 3 and T to 12. Extracting B (distance 3) relaxes T to min(12, 3 + 3) = 6. Extracting T finalizes the shortest distance 6 along S -> A -> B -> T.",
     "author": "akademos_team",
@@ -54,6 +58,142 @@
       "accepted_variants": []
     },
     "explanation": "Dijkstra finalizes a vertex's distance when it is extracted from the frontier, relying on the fact that extending a path by non-negative edges cannot make it shorter. With negative edges, an unfinalized vertex could still reach an already-finalized vertex and reduce its distance, breaking the greedy invariant.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "DIJK-GUID-01",
+    "kc": "DIJK",
+    "also": [
+      "GRAPH"
+    ],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "A directed graph has edges S→A (2), S→B (7), A→B (1), A→T (9), and B→T (3), all non-negative. What is the shortest distance from S to T?",
+    "options": null,
+    "answer": {
+      "expected": "6",
+      "accepted_variants": [
+        "6"
+      ]
+    },
+    "explanation": "The best route is S→A→B→T with cost 2+1+3=6. The direct route through A costs 11; the route through B costs 10.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "DIJK-GUID-02",
+    "kc": "DIJK",
+    "also": [
+      "HEAP"
+    ],
+    "kind": "guided",
+    "format": "mcq",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "A min-priority queue implementation pushes a new pair whenever a vertex distance improves. When an older pair for that vertex is later popped, what should the algorithm do?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Relax the outgoing edges again using the old distance.",
+        "misconception": "processes_stale_priorities_as_current",
+        "feedback": "The older queue entry stores a distance that is no longer best. Processing it again repeats work using stale information."
+      },
+      {
+        "id": "b",
+        "text": "Skip the entry if its stored distance differs from the current dist[vertex].",
+        "misconception": null
+      },
+      {
+        "id": "c",
+        "text": "Delete the vertex from the graph.",
+        "misconception": "confuses_queue_entries_with_graph_vertices",
+        "feedback": "A priority-queue entry is not the graph vertex itself. Discarding one stale entry must not delete the vertex."
+      },
+      {
+        "id": "d",
+        "text": "Stop the entire algorithm.",
+        "misconception": "confuses_one_stale_entry_with_completion",
+        "feedback": "One stale entry is normal in the lazy-duplicate approach. Skip it and continue processing the queue."
+      }
+    ],
+    "answer": {
+      "expected": "b",
+      "accepted_variants": []
+    },
+    "explanation": "The old pair is stale because a shorter distance is already known. Skipping it avoids redundant or incorrect processing.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "DIJK-REAS-01",
+    "kc": "DIJK",
+    "also": [
+      "GRAPH"
+    ],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "A directed graph has A→B (4), A→C (2), C→B (1), B→D (3), and C→D (8), all non-negative. What is the shortest distance from A to D?",
+    "options": null,
+    "answer": {
+      "expected": "6",
+      "accepted_variants": [
+        "6"
+      ]
+    },
+    "explanation": "A→C→B→D costs 2+1+3=6. A→B→D costs 7 and A→C→D costs 10.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "DIJK-REAS-02",
+    "kc": "DIJK",
+    "also": [
+      "GRAPH"
+    ],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 3,
+    "difficulty_basis": "author_estimate",
+    "stem": "A weighted graph contains a negative edge. Which statement about standard Dijkstra is correct?",
+    "options": [
+      {
+        "id": "a",
+        "text": "It remains correct if a binary heap is used.",
+        "misconception": "assumes_data_structure_repairs_algorithm_precondition",
+        "feedback": "A faster priority queue cannot fix Dijkstra’s mathematical precondition. Negative edges can invalidate the finalization step."
+      },
+      {
+        "id": "b",
+        "text": "Its finalization invariant may fail; use an algorithm that supports negative edges. ",
+        "misconception": null
+      },
+      {
+        "id": "c",
+        "text": "It becomes identical to BFS.",
+        "misconception": "confuses_weighted_and_unweighted_search",
+        "feedback": "BFS ignores edge weights and is not a replacement for shortest paths with arbitrary weights."
+      },
+      {
+        "id": "d",
+        "text": "Only the source vertex can be reached.",
+        "misconception": "misunderstands_negative_edge_effects",
+        "feedback": "A negative edge does not make every other vertex unreachable; it makes standard Dijkstra’s guarantee unsafe."
+      }
+    ],
+    "answer": {
+      "expected": "b",
+      "accepted_variants": []
+    },
+    "explanation": "A negative edge can produce a cheaper route to an already-finalized vertex, invalidating Dijkstra. Bellman–Ford is a standard alternative when negative edges are allowed.",
     "author": "akademos_team",
     "reviewed_by": null,
     "review_status": "author_checked_pending_peer_review"

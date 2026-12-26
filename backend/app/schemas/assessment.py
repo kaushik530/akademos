@@ -48,3 +48,4 @@ class SubmitAssessmentResponse(BaseModel):
     explanation: str
     label: str
     next: Literal["question", "done"]
+    misconception_feedback: str | None = None

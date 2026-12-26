@@ -2,7 +2,9 @@
   {
     "id": "GRAPH-DIAG-01",
     "kc": "GRAPH",
-    "also": ["STKQ"],
+    "also": [
+      "STKQ"
+    ],
     "kind": "diagnostic",
     "format": "typed",
     "difficulty": 2,
@@ -11,7 +13,9 @@
     "options": null,
     "answer": {
       "expected": "3",
-      "accepted_variants": ["3"]
+      "accepted_variants": [
+        "3"
+      ]
     },
     "explanation": "BFS explores by layers: A is at distance 0; its neighbors B and C are at distance 1; their unvisited neighbors D and E are at distance 2; D and E enqueue F at distance 3. The paths A -> B -> D -> F and A -> C -> E -> F each use 3 edges.",
     "author": "akademos_team",
@@ -21,7 +25,9 @@
   {
     "id": "GRAPH-DIAG-02",
     "kc": "GRAPH",
-    "also": ["STKQ"],
+    "also": [
+      "STKQ"
+    ],
     "kind": "diagnostic",
     "format": "mcq",
     "difficulty": 2,
@@ -54,6 +60,97 @@
       "accepted_variants": []
     },
     "explanation": "In an undirected or cyclic graph, a vertex can be reached from several neighbors. A visited set ensures each vertex is enqueued at most once, preventing an infinite loop and keeping traversal linear in vertices plus edges. Distances are stored in a separate structure.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "GRAPH-GUID-01",
+    "kc": "GRAPH",
+    "also": [
+      "STKQ"
+    ],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "BFS starts at A in an undirected graph with adjacency lists A:[B,C], B:[A,D], C:[A,E], D:[B], E:[C]. Neighbors are processed in the listed order and vertices are marked when enqueued. Give the BFS visit order.",
+    "options": null,
+    "answer": {
+      "expected": "A, B, C, D, E",
+      "accepted_variants": [
+        "A, B, C, D, E"
+      ]
+    },
+    "explanation": "Visit A, enqueue B and C; expand B and enqueue D; expand C and enqueue E; then visit D and E.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "GRAPH-REAS-01",
+    "kc": "GRAPH",
+    "also": [
+      "REC"
+    ],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "Recursive DFS starts at A in a directed graph A:[B,C], B:[D], C:[E], D:[], E:[]. Neighbors are processed in listed order and vertices are marked on discovery. Give the preorder visit sequence.",
+    "options": null,
+    "answer": {
+      "expected": "A, B, D, C, E",
+      "accepted_variants": [
+        "A, B, D, C, E"
+      ]
+    },
+    "explanation": "DFS follows A→B→D before backtracking to A and exploring C→E.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "GRAPH-REAS-02",
+    "kc": "GRAPH",
+    "also": [
+      "STKQ"
+    ],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "In an unweighted graph, which traversal guarantees that the first discovered path from the source to a vertex uses the fewest edges?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Depth-first search",
+        "misconception": "assumes_first_deep_path_is_shortest",
+        "feedback": "DFS can follow a long branch before a shorter route is explored, so first discovery does not guarantee the fewest edges."
+      },
+      {
+        "id": "b",
+        "text": "A traversal with no visited set",
+        "misconception": "ignores_cycles_and_duplicate_work",
+        "feedback": "Without visited tracking, cycles can cause repeated work or non-termination."
+      },
+      {
+        "id": "c",
+        "text": "Breadth-first search",
+        "misconception": null
+      },
+      {
+        "id": "d",
+        "text": "Any traversal if adjacency lists are sorted",
+        "misconception": "confuses_neighbor_order_with_shortest_path_guarantee",
+        "feedback": "Sorting neighbors changes traversal order, but it does not turn depth-first exploration into breadth-first layers."
+      }
+    ],
+    "answer": {
+      "expected": "c",
+      "accepted_variants": []
+    },
+    "explanation": "BFS explores vertices in increasing distance layers using a FIFO queue, so first discovery gives the minimum edge count.",
     "author": "akademos_team",
     "reviewed_by": null,
     "review_status": "author_checked_pending_peer_review"

@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-trees",
+  "kc_id": "TREE",
+  "title": "Trees: organize data through parent and child relationships",
+  "summary": "A tree represents hierarchical relationships without cycles. Its shape determines how efficiently information can be found, and its traversal order determines what sequence of nodes an algorithm visits.",
+  "learning_objectives": [
+    "Identify roots, leaves, subtrees, depth and height.",
+    "Distinguish general binary trees from binary search trees.",
+    "Trace preorder, inorder and postorder traversals."
+  ],
+  "estimated_minutes": 28,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "tree-structure",
+      "heading": "A hierarchy with one path from the root",
+      "paragraphs": [
+        "A rooted tree has one root node. Every other node has exactly one parent, and a node may have zero or more children. A node with no children is a leaf. A subtree consists of a node and all of its descendants. A tree is acyclic, so there is one unique path from the root to any node.",
+        "A binary tree limits each node to at most two children, commonly called left and right. A binary search tree (BST) adds an ordering invariant: keys in the left subtree are smaller than the node’s key and keys in the right subtree are larger, subject to a clearly defined duplicate-key policy. Not every binary tree is a BST."
+      ],
+      "key_points": [
+        "Depth counts edges from the root to a node; root depth is 0.",
+        "Height is the longest downward path from a node to a leaf; state whether height counts edges or nodes.",
+        "BST ordering is an extra invariant, not a property of every binary tree."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "tree-traversals",
+      "heading": "Traverse a small binary tree",
+      "scenario": "Use this tree: root 8; left child 3 with children 1 and 6; right child 10.",
+      "steps": [
+        {
+          "title": "Preorder: node, left, right",
+          "explanation": "Visit 8 first, then the left subtree (3, 1, 6), then the right subtree (10). Result: 8, 3, 1, 6, 10."
+        },
+        {
+          "title": "Inorder: left, node, right",
+          "explanation": "Visit the left subtree (1, 3, 6), then 8, then the right subtree (10). Result: 1, 3, 6, 8, 10. For a BST with the stated ordering, inorder produces sorted keys."
+        },
+        {
+          "title": "Postorder: left, right, node",
+          "explanation": "Visit the left subtree (1, 6, 3), then the right subtree (10), then 8. Result: 1, 6, 3, 10, 8."
+        }
+      ],
+      "takeaway": "Traversal names describe when the current node is visited relative to its left and right subtrees."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "TREE-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "balanced-tree-assumption",
+      "heading": "A BST is not automatically balanced",
+      "misconception": "“Searching a BST always takes O(log n).”",
+      "correction": "A BST search takes O(h), where h is the tree height. A balanced tree has height O(log n), but inserting already sorted keys into a basic unbalanced BST can create height O(n).",
+      "why_it_matters": "Do not claim logarithmic performance unless the implementation maintains a balancing invariant or the input shape guarantees it."
+    },
+    {
+      "type": "callout",
+      "id": "tree-height-convention",
+      "heading": "Define the height convention",
+      "tone": "note",
+      "body": "Some texts define a leaf’s height as 0 edges; others count nodes and define it as 1. State the convention before comparing formulas or test outputs."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "inorder-walkthrough",
+      "heading": "Trace an inorder traversal",
+      "visualization": "recursion_tree",
+      "purpose": "Show how recursive traversal visits an entire left subtree before the current node.",
+      "steps": [
+        {
+          "title": "Descend left",
+          "explanation": "Start at 8, move to 3, then to 1. Node 1 has no left child, so visit 1.",
+          "focus": [
+            "8",
+            "3",
+            "1"
+          ]
+        },
+        {
+          "title": "Return and visit",
+          "explanation": "Return to 3, visit it, then visit its right child 6. Return to 8 and visit it.",
+          "focus": [
+            "3",
+            "6",
+            "8"
+          ]
+        },
+        {
+          "title": "Finish right subtree",
+          "explanation": "Visit 10. The complete inorder sequence is 1, 3, 6, 8, 10.",
+          "focus": [
+            "10"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "TREE-REAS-01",
+        "TREE-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "Binary Search Trees",
+      "publisher": "OpenDSA",
+      "url": "https://opendsa-server.cs.vt.edu/ODSA/Books/Everything/html/BST.html",
+      "relevance": "Explains the BST ordering invariant, search and update behavior."
+    },
+    {
+      "title": "Tree",
+      "publisher": "NIST Dictionary of Algorithms and Data Structures",
+      "url": "https://xlinux.nist.gov/dads/HTML/tree.html",
+      "relevance": "A concise formal definition of a tree data structure."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

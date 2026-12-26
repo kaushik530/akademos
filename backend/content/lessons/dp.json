@@ -1,0 +1,139 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-dynamic-programming-coin-change",
+  "kc_id": "DP",
+  "title": "Dynamic programming: solve coin change through states",
+  "summary": "Dynamic programming organizes a problem around states, base cases and transitions. In minimum coin change, each amount depends on smaller amounts that have already been solved.",
+  "learning_objectives": [
+    "Define a state that captures the remaining subproblem.",
+    "Write the recurrence and base cases for minimum coin change.",
+    "Trace a bottom-up table and reconstruct one optimal solution."
+  ],
+  "estimated_minutes": 32,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "dp-state-recurrence",
+      "heading": "A state must capture everything the future needs",
+      "paragraphs": [
+        "Dynamic programming is useful when a problem has overlapping subproblems and optimal substructure. First define a state precisely. For minimum coin change with unlimited coins, let dp[a] be the minimum number of coins needed to make amount a. The state is the amount still to make; the set of available denominations is fixed for the whole run.",
+        "Set dp[0] = 0. For a > 0, consider each coin c no larger than a and use dp[a] = 1 + min(dp[a − c]) over reachable predecessors. If no predecessor is reachable, the amount is unreachable. The recurrence only uses smaller amounts, so filling amounts in increasing order ensures every dependency is ready. Store the coin choice as well if the actual coin combination must be reconstructed."
+      ],
+      "key_points": [
+        "State: dp[a] = minimum coins needed for amount a.",
+        "Base case: dp[0] = 0; unreachable amounts remain infinity.",
+        "For A amounts and C denominations, the bottom-up method is O(A × C) time and O(A) space."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "coin-change-table",
+      "heading": "Find the minimum coins for amount 6",
+      "scenario": "Available unlimited denominations are {1, 3, 4}. Find the minimum number of coins to make 6.",
+      "steps": [
+        {
+          "title": "Initialize the state table",
+          "explanation": "Set dp[0]=0. For positive amounts, start at infinity because no solution has been found yet."
+        },
+        {
+          "title": "Compute smaller amounts first",
+          "explanation": "dp[1]=1; dp[2]=2; dp[3]=1 using coin 3; dp[4]=1 using coin 4; dp[5]=2 using 1+4 or 3+1+1."
+        },
+        {
+          "title": "Compute amount 6",
+          "explanation": "Try each usable last coin: 1+dp[5]=3, 3+dp[3]=2, 4+dp[2]=3. The minimum is 2, using two 3-value coins.",
+          "code": "dp[0] = 0\nfor amount in range(1, target + 1):\n    for coin in coins:\n        if coin <= amount:\n            dp[amount] = min(dp[amount], 1 + dp[amount - coin])"
+        }
+      ],
+      "takeaway": "The recurrence compares all valid choices for the last coin and reuses the best solutions for smaller amounts."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "DP-GUID-01",
+        "DP-GUID-02"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "greedy-coin-change",
+      "heading": "Choosing the largest coin is not always optimal",
+      "misconception": "“Take the largest denomination that fits, then repeat.”",
+      "correction": "That greedy rule is not correct for arbitrary coin systems. For coins {1, 3, 4} and amount 6, greedy takes 4+1+1 (three coins), while the optimum is 3+3 (two coins). The DP recurrence checks every allowed last coin.",
+      "why_it_matters": "An intuitive local choice does not prove global optimality. Use a greedy algorithm only when the coin system has a proven greedy-choice property."
+    },
+    {
+      "type": "callout",
+      "id": "dp-unreachable",
+      "heading": "Represent unreachable states explicitly",
+      "tone": "warning",
+      "body": "Use a safe infinity sentinel and guard transitions from unreachable predecessor states. Otherwise adding 1 to a sentinel or overflowing a fixed-width integer can create a false finite answer."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "coin-change-table-trace",
+      "heading": "Fill the amount table from left to right",
+      "visualization": "dp_table",
+      "purpose": "Show how each state depends only on earlier amounts and how the chosen last coin reconstructs a solution.",
+      "steps": [
+        {
+          "title": "Seed amount zero",
+          "explanation": "Set dp[0]=0 because no coins are needed to make zero. Other cells begin unreachable.",
+          "focus": [
+            "0"
+          ]
+        },
+        {
+          "title": "Evaluate amount 3",
+          "explanation": "For amount 3, coin 3 leads to dp[0]+1=1, so dp[3]=1. Record coin 3 as the choice.",
+          "focus": [
+            "3",
+            "dp[3]"
+          ]
+        },
+        {
+          "title": "Evaluate amount 6",
+          "explanation": "Compare predecessors dp[5], dp[3] and dp[2]. The best is dp[3]+1=2, so choose coin 3 and follow the stored choice back to amount 3.",
+          "focus": [
+            "6",
+            "3",
+            "dp[6]"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "DP-REAS-01",
+        "DP-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "Introduction to Dynamic Programming",
+      "publisher": "CP-Algorithms",
+      "url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html",
+      "relevance": "Explains state-based DP, memoization and bottom-up transitions."
+    },
+    {
+      "title": "Lecture Notes — Introduction to Algorithms",
+      "publisher": "MIT OpenCourseWare, 6.006",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/",
+      "relevance": "Course notes for algorithm design and dynamic programming foundations."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

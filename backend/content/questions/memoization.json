@@ -2,7 +2,9 @@
   {
     "id": "MEMO-DIAG-01",
     "kc": "MEMO",
-    "also": ["REC"],
+    "also": [
+      "REC"
+    ],
     "kind": "diagnostic",
     "format": "typed",
     "difficulty": 2,
@@ -11,7 +13,9 @@
     "options": null,
     "answer": {
       "expected": "3",
-      "accepted_variants": ["3"]
+      "accepted_variants": [
+        "3"
+      ]
     },
     "explanation": "The base cases n=0 and n=1 return directly without writing to memo. Keys written to memo are n=2, n=3, and n=4, so memo contains 3 distinct keys.",
     "author": "akademos_team",
@@ -21,7 +25,9 @@
   {
     "id": "MEMO-DIAG-02",
     "kc": "MEMO",
-    "also": ["REC"],
+    "also": [
+      "REC"
+    ],
     "kind": "diagnostic",
     "format": "mcq",
     "difficulty": 2,
@@ -61,7 +67,10 @@
   {
     "id": "MEMO-GUID-01",
     "kc": "MEMO",
-    "also": ["REC", "BIGO"],
+    "also": [
+      "REC",
+      "BIGO"
+    ],
     "kind": "guided",
     "format": "typed",
     "difficulty": 2,
@@ -70,7 +79,9 @@
     "options": null,
     "answer": {
       "expected": "4",
-      "accepted_variants": ["4"]
+      "accepted_variants": [
+        "4"
+      ]
     },
     "explanation": "Worked trace: Each non-base state (r, c) with r in {1, 2} and c in {1, 2} computes its sum at most once and caches it in memo. There are 2 * 2 = 4 such states: (1,1), (2,1), (1,2), and (2,2). Re-visiting (1,1) from (1,2) hits the cache immediately, so the body executes 4 times.",
     "author": "akademos_team",
@@ -80,7 +91,9 @@
   {
     "id": "MEMO-REAS-01",
     "kc": "MEMO",
-    "also": ["ARR"],
+    "also": [
+      "ARR"
+    ],
     "kind": "reassess",
     "format": "typed",
     "difficulty": 2,
@@ -89,7 +102,9 @@
     "options": null,
     "answer": {
       "expected": "55",
-      "accepted_variants": ["55"]
+      "accepted_variants": [
+        "55"
+      ]
     },
     "explanation": "idx takes 5 valid values (0..4) and cap takes 11 valid values (0..10 inclusive). The 2D table requires 5 * 11 = 55 cells.",
     "author": "akademos_team",
@@ -99,7 +114,9 @@
   {
     "id": "MEMO-REAS-02",
     "kc": "MEMO",
-    "also": ["REC"],
+    "also": [
+      "REC"
+    ],
     "kind": "reassess",
     "format": "mcq",
     "difficulty": 2,
@@ -114,17 +131,20 @@
       {
         "id": "b",
         "text": "Because 0 is never a valid sentinel in Python or C++",
-        "misconception": "confuses_sentinel_collision_with_language_restriction"
+        "misconception": "confuses_sentinel_collision_with_language_restriction",
+        "feedback": "Zero can be a valid computed answer. The sentinel is chosen to distinguish an uncomputed cell from valid results."
       },
       {
         "id": "c",
         "text": "To ensure the cache is only checked after all recursive calls return",
-        "misconception": "places_cache_lookup_after_recursive_expansion"
+        "misconception": "places_cache_lookup_after_recursive_expansion",
+        "feedback": "Checking after recursion defeats memoization because the repeated work has already happened."
       },
       {
         "id": "d",
         "text": "Because negative numbers always skip base-case checks",
-        "misconception": "misunderstands_base_case_vs_cache_lookup_order"
+        "misconception": "misunderstands_base_case_vs_cache_lookup_order",
+        "feedback": "The cache lookup and base-case logic are separate concerns; negative values do not imply the cache can be skipped."
       }
     ],
     "answer": {

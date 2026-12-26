@@ -11,7 +11,9 @@
     "options": null,
     "answer": {
       "expected": "1",
-      "accepted_variants": ["1"]
+      "accepted_variants": [
+        "1"
+      ]
     },
     "explanation": "A stack is LIFO. After pushing 1, 2, 3 the top is 3. The first pop removes 3, the second pop removes 2, leaving 1 on top.",
     "author": "akademos_team",
@@ -70,7 +72,9 @@
     "options": null,
     "answer": {
       "expected": "14",
-      "accepted_variants": ["14"]
+      "accepted_variants": [
+        "14"
+      ]
     },
     "explanation": "Worked trace: push 3, then push 4. The '+' pops 4 and 3, pushes 7. Push 2. The '*' pops 2 and 7, pushes 14. The final stack contains 14.",
     "author": "akademos_team",
@@ -89,7 +93,9 @@
     "options": null,
     "answer": {
       "expected": "B",
-      "accepted_variants": ["B"]
+      "accepted_variants": [
+        "B"
+      ]
     },
     "explanation": "Enqueueing A, B, C gives front-to-rear order A, B, C. Dequeuing removes A, leaving B, C. Enqueueing D appends it at the rear, so the order is B, C, D and the front is B. Typed grading is case-insensitive, so 'b' is also accepted.",
     "author": "akademos_team",
@@ -99,7 +105,9 @@
   {
     "id": "STKQ-REAS-02",
     "kc": "STKQ",
-    "also": ["ARR"],
+    "also": [
+      "ARR"
+    ],
     "kind": "reassess",
     "format": "mcq",
     "difficulty": 2,
@@ -114,17 +122,20 @@
       {
         "id": "b",
         "text": "5",
-        "misconception": "forgets_modulo_wraparound_at_the_array_end"
+        "misconception": "forgets_modulo_wraparound_at_the_array_end",
+        "feedback": "The rear index wraps to the start of the array when it advances past the final slot; use modulo capacity."
       },
       {
         "id": "c",
         "text": "4",
-        "misconception": "does_not_advance_the_rear_index"
+        "misconception": "does_not_advance_the_rear_index",
+        "feedback": "An enqueue advances rear to the next free position rather than leaving it unchanged."
       },
       {
         "id": "d",
         "text": "1",
-        "misconception": "adds_two_instead_of_one_before_wrapping"
+        "misconception": "adds_two_instead_of_one_before_wrapping",
+        "feedback": "The rear advances by one slot, not two, before wrapping."
       }
     ],
     "answer": {

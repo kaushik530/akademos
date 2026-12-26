@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "id": "lesson-recursion",
+  "kc_id": "REC",
+  "title": "Recursion: solve a problem through smaller versions",
+  "summary": "Recursion expresses a solution in terms of smaller instances of the same problem. A correct recursive design needs a stopping condition, progress toward it and a clear relationship between a call and its result.",
+  "learning_objectives": [
+    "Identify a base case and recursive case.",
+    "Trace calls and returns through the call stack.",
+    "Explain how input size changes and why termination follows."
+  ],
+  "estimated_minutes": 25,
+  "sections": [
+    {
+      "type": "explanation",
+      "id": "recursive-contract",
+      "heading": "Every recursive call must make progress",
+      "paragraphs": [
+        "A recursive function solves a problem by handling a simple base case directly and reducing every other case to one or more smaller subproblems. The base case stops further calls. The recursive case must move the input toward a base case; otherwise the function can recurse forever or overflow the call stack.",
+        "Each call has its own parameters and local state. Calls are suspended while deeper calls run, then resume as those calls return. This last-in, first-out behavior is why a call stack naturally models recursion. The total cost depends on both the number of calls and the work performed by each call."
+      ],
+      "key_points": [
+        "Base case: the smallest input solved without another recursive call.",
+        "Recursive case: reduce the problem and combine returned results.",
+        "Termination requires a well-founded measure that strictly decreases."
+      ]
+    },
+    {
+      "type": "worked_example",
+      "id": "factorial-trace",
+      "heading": "Trace factorial(4)",
+      "scenario": "For n ≥ 0, define factorial(0) = 1 and factorial(n) = n × factorial(n − 1).",
+      "steps": [
+        {
+          "title": "Expand the calls",
+          "explanation": "factorial(4) waits for 4 × factorial(3); factorial(3) waits for 3 × factorial(2); the calls continue until factorial(0).",
+          "code": "factorial(4)\n  4 * factorial(3)\n      3 * factorial(2)\n          2 * factorial(1)\n              1 * factorial(0)"
+        },
+        {
+          "title": "Reach the base case",
+          "explanation": "factorial(0) returns 1. No deeper call is created."
+        },
+        {
+          "title": "Unwind the stack",
+          "explanation": "factorial(1) returns 1; factorial(2) returns 2; factorial(3) returns 6; factorial(4) returns 24.",
+          "code": "1 → 1 × 1 → 2 × 1 → 3 × 2 → 4 × 6 = 24"
+        }
+      ],
+      "takeaway": "Calls move down toward a base case; returned values move back up through the suspended calls."
+    },
+    {
+      "type": "guided_activity",
+      "id": "guided-practice",
+      "heading": "Try it yourself",
+      "purpose": "guided",
+      "question_ids": [
+        "REC-GUID-01"
+      ],
+      "instruction": "Work through these steps without rushing. Submit your reasoning, then use the explanation to check the idea behind your answer."
+    },
+    {
+      "type": "misconception",
+      "id": "recursion-without-progress",
+      "heading": "A base case alone does not guarantee termination",
+      "misconception": "“The function has a base case somewhere, so recursion must stop.”",
+      "correction": "Every path through the recursive case must reduce a measure that eventually reaches the base case. For example, factorial(n) must call factorial(n − 1), not factorial(n).",
+      "why_it_matters": "A base case that is never reached is equivalent to having no usable base case."
+    },
+    {
+      "type": "callout",
+      "id": "recursion-depth",
+      "heading": "The call stack consumes space",
+      "tone": "warning",
+      "body": "A recursive algorithm uses stack space proportional to its maximum call depth. Deep recursion can exceed a language runtime’s stack limit; an iterative version may be safer when depth can be very large."
+    },
+    {
+      "type": "visualization_brief",
+      "id": "call-stack-trace",
+      "heading": "Watch the call stack grow and unwind",
+      "visualization": "recursion_tree",
+      "purpose": "Separate the downward sequence of calls from the upward sequence of returned values.",
+      "steps": [
+        {
+          "title": "Push factorial(4)",
+          "explanation": "The first call cannot return until factorial(3) finishes.",
+          "focus": [
+            "4"
+          ]
+        },
+        {
+          "title": "Reach factorial(0)",
+          "explanation": "Show the nested calls 4, 3, 2, 1, 0. The base case returns 1.",
+          "focus": [
+            "4",
+            "3",
+            "2",
+            "1",
+            "0"
+          ]
+        },
+        {
+          "title": "Pop suspended calls",
+          "explanation": "Each call resumes and multiplies its own n by the result below it, ending at 24.",
+          "focus": [
+            "1",
+            "2",
+            "6",
+            "24"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "guided_activity",
+      "id": "fresh-reassessment",
+      "heading": "Check what stayed with you",
+      "purpose": "reassess",
+      "question_ids": [
+        "REC-REAS-01",
+        "REC-REAS-02"
+      ],
+      "instruction": "These are fresh questions, separate from the guided practice. Try them without looking back at the worked example; they are a check of current understanding, not a mastery certificate."
+    }
+  ],
+  "references": [
+    {
+      "title": "Defining Functions",
+      "publisher": "Python Software Foundation",
+      "url": "https://docs.python.org/3/tutorial/controlflow.html#defining-functions",
+      "relevance": "A primary language reference for function calls, parameters and return behavior."
+    },
+    {
+      "title": "Recursion",
+      "publisher": "OpenDSA",
+      "url": "https://opendsa-server.cs.vt.edu/ODSA/Books/Everything/html/Recursion.html",
+      "relevance": "An educational treatment of recursive cases, call stacks and recursive problem solving."
+    }
+  ],
+  "author": "Akademos content team",
+  "review_status": "peer_review_pending",
+  "reviewed_by": null,
+  "publication_status": "draft"
+}

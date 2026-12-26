@@ -1,0 +1,156 @@
+[
+  {
+    "id": "TREE-DIAG-01",
+    "kc": "TREE",
+    "also": [
+      "REC"
+    ],
+    "kind": "diagnostic",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A binary tree has root 8, left child 3 with children 1 and 6, and right child 10. What is its inorder traversal?",
+    "options": null,
+    "answer": {
+      "expected": "1, 3, 6, 8, 10",
+      "accepted_variants": [
+        "1, 3, 6, 8, 10"
+      ]
+    },
+    "explanation": "Inorder visits left subtree, node, then right subtree. The left subtree yields 1,3,6, then 8, then 10.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "TREE-DIAG-02",
+    "kc": "TREE",
+    "also": [
+      "BIGO"
+    ],
+    "kind": "diagnostic",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A basic unbalanced BST receives keys in already sorted order. What is the worst-case search time after it becomes a chain of n nodes?",
+    "options": [
+      {
+        "id": "a",
+        "text": "O(n)",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "O(1)",
+        "misconception": "confuses_root_access_with_search"
+      },
+      {
+        "id": "c",
+        "text": "O(log n)",
+        "misconception": "assumes_balancing_without_a_balancing_invariant"
+      },
+      {
+        "id": "d",
+        "text": "O(n log n)",
+        "misconception": "confuses_building_or_sorting_cost_with_search"
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Search follows a path whose height can be n−1 in a degenerate BST, so worst-case time is O(n).",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "TREE-GUID-01",
+    "kc": "TREE",
+    "also": [
+      "REC"
+    ],
+    "kind": "guided",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A binary tree has root 5, left child 2 with children 1 and 3, and right child 8. Give its preorder traversal.",
+    "options": null,
+    "answer": {
+      "expected": "5, 2, 1, 3, 8",
+      "accepted_variants": [
+        "5, 2, 1, 3, 8"
+      ]
+    },
+    "explanation": "Preorder visits node, left subtree, then right subtree: 5, then 2,1,3, then 8.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "TREE-REAS-01",
+    "kc": "TREE",
+    "also": [],
+    "kind": "reassess",
+    "format": "typed",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "A tree has root 4, children 2 and 7; node 2 has child 1, and node 7 has children 6 and 9. Using edge-count height, what is the height of the root?",
+    "options": null,
+    "answer": {
+      "expected": "2",
+      "accepted_variants": [
+        "2"
+      ]
+    },
+    "explanation": "The longest root-to-leaf path has two edges, such as 4→7→9.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  },
+  {
+    "id": "TREE-REAS-02",
+    "kc": "TREE",
+    "also": [
+      "REC"
+    ],
+    "kind": "reassess",
+    "format": "mcq",
+    "difficulty": 2,
+    "difficulty_basis": "author_estimate",
+    "stem": "For a binary search tree with distinct keys and the standard ordering invariant, what does an inorder traversal produce?",
+    "options": [
+      {
+        "id": "a",
+        "text": "Keys in ascending order.",
+        "misconception": null
+      },
+      {
+        "id": "b",
+        "text": "Keys in descending insertion order.",
+        "misconception": "confuses_inorder_with_insertion_history",
+        "feedback": "Inorder order is determined by the BST structure, not by the historical order in which keys were inserted."
+      },
+      {
+        "id": "c",
+        "text": "Only leaf keys.",
+        "misconception": "confuses_traversal_with_leaf_filtering",
+        "feedback": "Inorder visits every node, not only leaves."
+      },
+      {
+        "id": "d",
+        "text": "A breadth-first level order.",
+        "misconception": "confuses_depth_first_and_breadth_first_traversals",
+        "feedback": "Inorder is a depth-first traversal: left subtree, node, right subtree. Level order is breadth-first."
+      }
+    ],
+    "answer": {
+      "expected": "a",
+      "accepted_variants": []
+    },
+    "explanation": "Inorder visits left, node, right. The BST invariant makes this sequence ascending for distinct keys.",
+    "author": "akademos_team",
+    "reviewed_by": null,
+    "review_status": "author_checked_pending_peer_review"
+  }
+]
